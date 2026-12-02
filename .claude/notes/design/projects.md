@@ -41,3 +41,5 @@ Project name: **Vanilla-licious**. Client: **Soap & Glory**. The project bar, ma
 - Los vídeos grandes con reproductor propio (`data-player`: Lexus, Soap & Glory) no entran en el visor: ya tienen sus controles (Play, barra, Sound, Full screen), encima del vídeo también en móvil.
 - Dentro del visor se usa el cursor del sistema (el punto amarillo de `cursor.js` quedaría por debajo del diálogo).
 - **Proyectos quitados (nov 2026):** «Schweppes» y «Schweppes x The Gentlemen» se han borrado del todo (páginas, imágenes, vídeos, portada, sitemap, llms.txt, machine, terminal, tarjetas «More works» y paletas). Quedan Lexus, Soap & Glory, ENMAD y Plant Lab. Las 404 las cubre `404.html`. Siguen los logos de cliente «Schweppes» de About y la FAQ.
+
+- **Proyecto «Schweppes x The Gentlemen» restaurado (dic 2026):** vuelven su página y sus cinco imágenes (sin vídeo), su fila en Selected projects (contador (6)), su paleta de color y su tarjeta en «More works» de Enmad, Lexus, Soap & Glory, Plant Lab y la plantilla. La página sigue con `noindex`, como estaba.
