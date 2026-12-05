@@ -55,11 +55,9 @@
 
   // Proyectos: el punto se abre en una píldora con este texto
   const VIEW = [['[data-cursor="view"]', null], ['.work-item > a', 'View project']];
-  // Donde el cursor ya es otra cosa (vídeo con PLAY/PAUSE, deslizador del sobre): el punto se aparta
-  const HIDE = '.player, .ct-slider';
+  // Donde el cursor ya es otra cosa (vídeo con PLAY/PAUSE, deslizador del sobre) o el punto se vería mal (el botón crema «Send» de Contact): el punto se aparta
+  const HIDE = '.player, .ct-slider, .sachet-send';
   // Enlaces y botones: el punto crece y se vuelve algo transparente, y encima se ve el cursor real (la mano), solo aquí (css/cursor.css)
-  // Barras de escribir (la ventana de Contact): el punto se estira en una raya vertical amarilla, la del cursor de texto
-  const TEXT = '.sachet-field';
   const HOT = 'a[href], button, summary, label, select, [role="button"], [data-cursor="hot"]';
 
   const set = (cls, on) => dot.classList.toggle(cls, on);
@@ -82,9 +80,7 @@
     set('is-view', !!view);
     const hide = !view && !!((pe && picReady) || (t && t.closest(HIDE)));   // sobre una imagen-cursor el punto se aparta solo cuando la imagen ya se ve (showPic)
     set('is-hide', hide);
-    const inField = !view && !hide && !!(t && t.closest(TEXT));
-    set('is-text', inField);                       // sobre las barras de escribir de Contact el punto se vuelve una raya, como el cursor de texto
-    hot = !view && !hide && !inField && !!(t && t.closest(HOT));
+    hot = !view && !hide && !!(t && t.closest(HOT));
     paintHot();
   }
 

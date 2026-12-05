@@ -67,7 +67,6 @@
   --brand-red-ink: #9f0000; /* variante de lectura sobre rosa o mostaza */
   --cursor: var(--brand-red);
   --menu-red: var(--brand-red);
-  --mustard: #ffc214;   /* amarillo mostaza (de wearepanico.com): la ventana de Contact; con el rojo de la web da 3:1 (solo para texto grande) */
   --cream: #fff6ea;
 
   /* La barra de arriba: 64 px de alto y 24 px de margen a los lados (56 px y 14 px en móvil, hasta 700 px de ancho). Barra, tomate, pie y menú comparten estos dos valores */
