@@ -36,7 +36,7 @@ Projects, About, Archive and the essay index share heading scale, outer gutters,
 
 `css/motion.css` defines 200 ms viewer fades (150 ms with reduced motion), 450 ms content entrances and a 16 px arrival distance. Native gallery dialogs share cancellable fades via `js/viewer-motion.js`; Archive uses the same timing. About now arrives with one quiet fade rather than separate sliding layers. Archive’s bright opening flash and delayed metadata are removed. Artwork tilt, infinite gallery movement, the tomato, Room and the shared page/menu transitions keep their distinct functions. Functional labels remain Menu/Close/Back, Play/Pause, Sound and Full screen; the player changes its action to Exit full screen while expanded.
 
-**Unified red:** principal UI red is `--brand-red` (#e40000), shared by menu/footer, FAQs/essays, Contact bars and large lettering; Studies/ENMAD use the shared dark ink on pink. Text on pink and small reading text on mustard uses `--brand-red-ink` (#9f0000). Artwork and existing palettes outside these red roles remain unchanged.
+**Unified red:** principal UI red is `--brand-red` (#e40000), shared by menu/footer, FAQs/essays, the Contact window and large lettering; Studies/ENMAD use the shared dark ink on pink. Text on pink uses `--brand-red-ink` (#9f0000). Artwork and existing palettes outside these red roles remain unchanged.
 
 
 

@@ -1,13 +1,10 @@
-// CONTACT · el enlace "Contact" de la barra (en todas las páginas: la de la portada y las verdes, y la de las fichas) abre una ventana amarilla con el contacto
-// hecho como el de wearepanico.com: no es un formulario a la vista, es una conversación que va apareciendo poco a poco. Una sola barra roja a la vez, con lo que se
-// escribe en amarillo: primero el MENSAJE, después el NOMBRE y por fin el EMAIL. El título enorme de debajo es a la vez la pregunta y el botón (un <button> de verdad, con una
-// flecha): «Say hi» → «Next» → «Write your name» → «Next» → «Write your email» → «Send» → «Thank you!». Lo ya contestado sube a una vista previa encima de la barra y se puede
-// pulsar para volver a esa respuesta y corregirla. Lo escrito no se pierde si se cierra la ventana y se vuelve a abrir (se guarda mientras la página esté abierta; solo se borra
-// al enviar o con «Clear and start again»). El email (para copiarlo o abrir la app de correo) y LinkedIn van a la derecha, y el sobre de ketchup DIZ en 3D, pequeño, abajo: se gira
+// CONTACT · el enlace "Contact" de la barra (en todas las páginas: la de la portada y las verdes, y la de las fichas) abre una ventana roja con un formulario
+// clásico (nombre, email y mensaje), el email (para copiarlo o abrir la app de correo) y LinkedIn al pie. El sobre de ketchup DIZ en 3D está abajo, pequeño: se gira
 // arrastrándolo y se rasga por "TEAR HERE"; con ahorro de datos o una conexión lenta no se descarga (la ventana es igual, sin el sobre).
-// Se envía a FORM_ENDPOINT (Formspree, ver la página de privacidad), con un tiempo límite de 15 s; sin él, el último paso abre la app de correo con el mensaje ya escrito.
+// El foco entra solo en el primer campo al abrir. Lo escrito no se pierde si se cierra la ventana y se vuelve a abrir (se guarda mientras la página esté abierta; solo se
+// borra al enviar). Se envía a FORM_ENDPOINT (Formspree, ver la página de privacidad), con un tiempo límite de 15 s; sin él, «Send» abre la app de correo con el mensaje ya escrito.
 // Sin JavaScript, Contact sigue siendo el enlace de email de siempre.
-const FORM_ENDPOINT = 'https://formspree.io/f/mljjpgpa'; // la dirección pública del formulario en Formspree (no es una clave secreta); vacía, se abre la app de correo
+const FORM_ENDPOINT = 'https://formspree.io/f/mljjpgpa'; // la dirección pública del formulario en Formspree (no es una clave secreta); vacía, «Send» abre la app de correo
 const LINKEDIN = 'https://es.linkedin.com/in/mario-diaz-aguado';
 const SEND_TIMEOUT = 15000;
 const link = document.querySelector('.nav-links a[href^="mailto:"], .case-nav a[href^="mailto:"]');
@@ -15,19 +12,14 @@ if (link) {
   const email = decodeURIComponent(link.href.replace(/^mailto:/, '').split('?')[0]);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let dialog = null, stage = null, form = null, closeTimer = 0;
+  let nameInput, emailInput, textarea, sendBtn, errorEl, statusEl, sent = false, pending = false;
 
   const el = (tag, attrs = {}, kids = []) => {
     const n = Object.assign(document.createElement(tag), attrs);
     n.append(...kids);
     return n;
   };
-
-  // Lo que dice el título en cada paso (es la pregunta y el botón) y los avisos de campo vacío
-  const LABELS = { message: 'Say<br>hi', name: 'Write your name', next: 'Next', email: 'Write your email', send: 'Send', sending: 'Sending…', sent: 'Thank you!' };
-  const ERRORS = { message: 'Write a message before continuing', name: 'Write your name before continuing', email: 'Write a valid email before sending' };
-  const ORDER = ['message', 'name', 'email'];
-  let step = 'message', pending = false;
-  let preview, resetBtn, title, titleLabel, errorEl, sentEl, textarea, nameInput, emailInput, rows, inputs;
+  const ERRORS = { name: 'Write your name', email: 'Write a valid email', message: 'Write a message' };
 
   function build() {
     const copy = el('button', { type: 'button', className: 'sachet-copy', textContent: 'Copy email' });
@@ -36,39 +28,32 @@ if (link) {
       catch { copy.textContent = 'Copy email'; }
       setTimeout(() => { copy.textContent = 'Copy email'; }, 1800);
     });
-    // Cada campo es una barra roja; el nombre del campo para los lectores de pantalla va en una etiqueta oculta (la pregunta visible es el título)
-    const field = (name, label, input) => { input.name = name; input.id = 'sachet-' + name; input.required = true; return el('p', { className: 'sachet-field' }, [el('label', { htmlFor: input.id, className: 'sachet-hidden', textContent: label }), el('span', { className: 'sachet-caret', ariaHidden: 'true' }), input]); };
-    textarea = el('textarea', { rows: 4, maxLength: 5000 });
+    const field = (name, label, input) => { input.name = name; input.id = 'sachet-' + name; return el('p', { className: 'sachet-field' }, [el('label', { htmlFor: input.id, textContent: label }), input]); };
     nameInput = el('input', { type: 'text', autocomplete: 'name', maxLength: 120, enterKeyHint: 'next' });
-    emailInput = el('input', { type: 'email', autocomplete: 'email', maxLength: 200, enterKeyHint: 'send' });
-    inputs = { message: textarea, name: nameInput, email: emailInput };
+    emailInput = el('input', { type: 'email', autocomplete: 'email', maxLength: 200, enterKeyHint: 'next' });
+    textarea = el('textarea', { rows: 4, maxLength: 5000 });
     const trap = el('input', { type: 'text', name: '_gotcha', tabIndex: -1, autocomplete: 'off', className: 'sachet-trap' }); // campo trampa contra el spam: las personas no lo ven
     trap.setAttribute('aria-hidden', 'true');
-    rows = { message: field('message', 'Message', textarea), name: field('name', 'Name', nameInput), email: field('email', 'Email', emailInput) };
-    form = el('form', { className: 'sachet-form', noValidate: true }, [rows.message, rows.name, rows.email, trap]);
-    form.addEventListener('submit', (e) => e.preventDefault()); // el envío lo lanza el título del último paso
-
-    preview = el('div', { className: 'sachet-preview' });
-    resetBtn = el('button', { type: 'button', className: 'sachet-reset', textContent: 'Clear and start again' });
-    errorEl = el('p', { className: 'sachet-error', role: 'alert' });
-    sentEl = el('p', { className: 'sachet-sent', textContent: 'Message sent', role: 'status', tabIndex: -1 });  // se lee en voz alta y recibe el foco al enviar
-    titleLabel = el('span', { className: 'sachet-title-label' });
-    titleLabel.innerHTML = LABELS.message;
-    const arrow = el('span', { className: 'sachet-arrow', ariaHidden: 'true' });
-    arrow.innerHTML = '<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2 11h17M12 4l7 7-7 7"/></svg>';
-    title = el('button', { type: 'button', className: 'sachet-title' }, [titleLabel, arrow]);
-    const slash = el('span', { className: 'sachet-slash', ariaHidden: 'true' });
-    const direct = el('div', { className: 'sachet-direct' }, [
-      el('a', { className: 'sachet-mail', href: link.href, textContent: email }),
-      el('p', { className: 'sachet-links' }, [copy, el('a', { className: 'sachet-in', href: LINKEDIN, target: '_blank', rel: 'noopener', textContent: 'LinkedIn' })]),
+    sendBtn = el('button', { type: 'submit', className: 'sachet-send', textContent: 'Send' });
+    errorEl = el('p', { className: 'sachet-error', id: 'sachet-error', role: 'alert' });
+    statusEl = el('p', { className: 'sachet-status', role: 'status', tabIndex: -1 });   // «Sending…» / «Message sent»: se lee en voz alta y recibe el foco al enviar
+    form = el('form', { className: 'sachet-form', noValidate: true }, [
+      field('name', 'Name', nameInput), field('email', 'Email', emailInput), field('message', 'Message', textarea),
+      trap, el('div', { className: 'sachet-actions' }, [sendBtn, errorEl, statusEl]),
     ]);
+    for (const f of [nameInput, emailInput, textarea]) f.addEventListener('input', () => clearError());
+    form.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
     const close = el('button', { type: 'button', className: 'sachet-close', textContent: 'Close ×' });
     dialog = el('dialog', { className: 'sachet' }, [
+      el('h2', { className: 'sachet-title', id: 'sachet-title', textContent: 'Contact' }),
       close,
-      el('canvas', { className: 'sachet-canvas', ariaHidden: 'true' }), // decorativo: la conversación y los enlaces son todo lo que hace falta
-      el('div', { className: 'sachet-stack' }, [preview, resetBtn, form, errorEl, sentEl, el('div', { className: 'sachet-actionable' }, [title, slash, direct])]),
+      el('canvas', { className: 'sachet-canvas', ariaHidden: 'true' }), // decorativo: el formulario y los enlaces son todo lo que hace falta
+      el('div', { className: 'sachet-panel' }, [form, el('div', { className: 'sachet-direct' }, [
+        el('a', { className: 'sachet-mail', href: link.href, textContent: email }),
+        el('p', { className: 'sachet-links' }, [copy, el('a', { className: 'sachet-in', href: LINKEDIN, target: '_blank', rel: 'noopener', textContent: 'LinkedIn' })]),
+      ])]),
     ]);
-    dialog.setAttribute('aria-label', 'Contact');
+    dialog.setAttribute('aria-labelledby', 'sachet-title');
     dialog.dataset.state = 'open';
     dialog.tabIndex = -1;
     close.addEventListener('click', closeSachet);
@@ -78,7 +63,6 @@ if (link) {
       stage?.stop();
     });
     document.body.append(dialog);
-    initFlow();
   }
 
   // Cierre con un fundido corto (0,18 s); con «reducir movimiento» se cierra al instante. Lo escrito se queda guardado.
@@ -90,117 +74,55 @@ if (link) {
     closeTimer = setTimeout(() => { dialog.classList.remove('is-closing'); dialog.close(); }, 180);
   }
 
-  // ---------- La conversación ----------
-  const valid = (input) => input.value.trim() !== '' && input.checkValidity();
-  const filled = (name) => (name === 'email' ? valid(inputs.email) : inputs[name].value.trim() !== '');
-  const setTitle = (text) => { if (text.includes('<br>')) titleLabel.innerHTML = text; else titleLabel.textContent = text; };
-  // Lo que dice el título según el paso y si ya hay respuesta: la pregunta, o «Next» / «Send»
-  const labelFor = (name) => (filled(name) ? (name === 'email' ? LABELS.send : LABELS.next) : LABELS[name]);
+  // ---------- El formulario ----------
   const showError = (text, input) => {
     errorEl.textContent = text; dialog.dataset.hasError = 'true';
-    if (!reduced) errorEl.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.23,1,.32,1)' });
-    input?.focus({ preventScroll: true });
+    if (input) { input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', 'sachet-error'); input.focus({ preventScroll: true }); }
   };
-  const clearError = () => { errorEl.textContent = ''; dialog.dataset.hasError = 'false'; };
-  const syncReset = () => {
-    const has = step !== 'sent' && ORDER.some((n) => inputs[n].value.trim() !== '');
-    dialog.dataset.hasContent = has ? 'true' : 'false';
+  const clearError = () => {
+    errorEl.textContent = ''; dialog.dataset.hasError = 'false';
+    for (const f of [nameInput, emailInput, textarea]) { f.removeAttribute('aria-invalid'); f.removeAttribute('aria-describedby'); }
   };
-  const syncCarets = () => Object.values(inputs).forEach((f) => f.parentElement.classList.toggle('has-value', f.value !== ''));
-  // La vista previa: las respuestas de los pasos anteriores al actual; cada una se puede pulsar para volver a ella y corregirla
-  const renderPreview = (upTo) => {
-    preview.replaceChildren();
-    const list = upTo === 'sent' ? ORDER : ORDER.slice(0, ORDER.indexOf(upTo));
-    for (const name of list) {
-      const text = inputs[name].value.trim();
-      if (!text) continue;
-      const cls = name === 'message' ? 'sachet-preview-line sachet-preview-body' : 'sachet-preview-line';
-      if (upTo === 'sent') preview.append(el('p', { className: cls, textContent: text }));
-      else {
-        const b = el('button', { type: 'button', className: cls, textContent: text, title: 'Edit' });
-        b.setAttribute('aria-label', `Edit your ${name}: ${text}`);
-        b.addEventListener('click', () => goTo(name));
-        preview.append(b);
-      }
-    }
+  // Primer campo que falta o no es válido, en el orden de la pantalla
+  const firstInvalid = () => {
+    if (!nameInput.value.trim()) return ['name', nameInput];
+    if (!emailInput.value.trim() || !emailInput.checkValidity()) return ['email', emailInput];
+    if (!textarea.value.trim()) return ['message', textarea];
+    return null;
   };
-  // La vista previa crece (0,5 s) cuando cambia
-  const growPreview = (mutate) => {
-    if (reduced) { mutate(); return; }
-    const from = preview.offsetHeight; mutate(); const to = preview.offsetHeight;
-    if (to !== from) preview.animate([{ height: from + 'px', overflow: 'hidden' }, { height: to + 'px', overflow: 'hidden' }], { duration: 500, easing: 'cubic-bezier(.22,1,.36,1)' });
-  };
-  // Paso a paso: la barra actual sale hacia arriba (0,3 s) y la siguiente entra desde abajo (0,4 s)
-  function swap(out, into, next, focusEl, label) {
-    const reveal = () => {
-      step = next; dialog.dataset.step = next; clearError(); syncReset();
-      out.hidden = true; if (into) into.hidden = false;
-      setTitle(label); title.disabled = next === 'sent';
-      if (next === 'sent') sentEl.focus({ preventScroll: true });   // el aviso «Message sent» se anuncia y el foco no se pierde
-      else focusEl?.focus({ preventScroll: true });
-      if (!reduced && into) into.animate([{ opacity: 0, transform: 'translateY(15px)' }, { opacity: 1, transform: 'none' }], { duration: 400, easing: 'cubic-bezier(.23,1,.32,1)' });
-    };
-    if (reduced) { reveal(); return; }
-    out.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-15px)' }], { duration: 300, easing: 'cubic-bezier(.55,.06,.68,.19)', fill: 'forwards' }).finished.then(reveal, reveal);
-  }
-  // Ir a un paso (hacia delante o, pulsando una respuesta, hacia atrás); lo ya escrito se conserva
-  function goTo(name) {
-    if (pending || name === step || step === 'sent') return;
-    const into = rows[name];
-    growPreview(() => renderPreview(name));
-    swap(rows[step], into, name, inputs[name], labelFor(name));
-  }
-
-  function activate() {
-    if (pending) return;
-    if (step === 'sent') return;
-    const current = step;
-    if (!filled(current)) return showError(ERRORS[current], inputs[current]);
-    if (current === 'email') return send();
-    goTo(ORDER[ORDER.indexOf(current) + 1]);
-  }
 
   // Envío: a Formspree si hay FORM_ENDPOINT (con tiempo límite); si no, se abre la app de correo con el mensaje ya escrito
-  async function send() {
+  async function submit() {
+    if (pending || sent) return;
+    const bad = firstInvalid();
+    if (bad) return showError(ERRORS[bad[0]], bad[1]);
     const data = { name: nameInput.value.trim(), email: emailInput.value.trim(), message: textarea.value.trim() };
     if (form.querySelector('[name="_gotcha"]').value) return; // un robot ha rellenado el campo trampa
     if (!FORM_ENDPOINT) {
       location.href = `mailto:${email}?subject=${encodeURIComponent('Hello from dizmar.xyz')}&body=${encodeURIComponent(`${data.message}\n\n${data.name} · ${data.email}`)}`;
       return;
     }
-    pending = true; setTitle(LABELS.sending); title.disabled = true; dialog.dataset.send = 'sending';
+    pending = true; clearError(); sendBtn.disabled = true; sendBtn.textContent = 'Sending…'; dialog.dataset.send = 'sending';
     const controller = new AbortController(), timer = setTimeout(() => controller.abort(), SEND_TIMEOUT);
     try {
       const res = await fetch(FORM_ENDPOINT, { method: 'POST', signal: controller.signal, headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, _subject: `dizmar.xyz · ${data.name}` }) });
       if (!res.ok) throw new Error(String(res.status));
       clearTimeout(timer);
-      growPreview(() => renderPreview('sent'));
-      dialog.dataset.send = 'sent'; pending = false;
-      Object.values(inputs).forEach((f) => { f.value = ''; }); syncCarets();   // la vista previa ya tiene el texto; los campos se vacían
-      swap(rows.email, sentEl, 'sent', null, LABELS.sent); sentEl.hidden = false;
+      pending = false; sent = true; dialog.dataset.send = 'sent';
+      for (const f of [nameInput, emailInput, textarea]) f.value = '';   // solo se borra al enviar
+      sendBtn.textContent = 'Send';                                       // el botón queda desactivado hasta que se vuelva a abrir
+      statusEl.textContent = 'Message sent';
+      statusEl.focus({ preventScroll: true });                            // el aviso se anuncia y el foco no se pierde
     } catch (err) {
       clearTimeout(timer);
-      pending = false; title.disabled = false; setTitle(LABELS.send); dialog.dataset.send = 'error';
+      pending = false; sendBtn.disabled = false; sendBtn.textContent = 'Send'; dialog.dataset.send = 'error';
       showError(`It didn’t go through. Write to ${email} instead.`);   // lo escrito sigue ahí
     }
   }
 
-  function reset() {
-    clearError(); pending = false; step = 'message'; dialog.dataset.step = 'message'; delete dialog.dataset.send;
-    Object.values(inputs).forEach((f) => { f.value = ''; }); syncCarets();
-    preview.replaceChildren(); title.disabled = false;
-    rows.message.hidden = false; rows.name.hidden = true; rows.email.hidden = true; sentEl.hidden = true;
-    setTitle(LABELS.message); syncReset();
-  }
-
-  function initFlow() {
-    textarea.addEventListener('input', () => { syncCarets(); syncReset(); clearError(); if (step === 'message') setTitle(labelFor('message')); });
-    nameInput.addEventListener('input', () => { syncCarets(); syncReset(); clearError(); if (step === 'name') setTitle(labelFor('name')); });
-    emailInput.addEventListener('input', () => { syncCarets(); syncReset(); clearError(); if (step === 'email') setTitle(labelFor('email')); });
-    for (const input of [nameInput, emailInput]) input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); activate(); } });
-    title.addEventListener('click', activate);
-    resetBtn.addEventListener('click', () => { reset(); textarea.focus({ preventScroll: true }); });
-    reset();
+  // Tras enviar, al abrirla otra vez el formulario está listo para un mensaje nuevo
+  function resetSent() {
+    sent = false; delete dialog.dataset.send; statusEl.textContent = ''; sendBtn.disabled = false; sendBtn.textContent = 'Send'; clearError();
   }
 
   // Con ahorro de datos o conexión lenta no se descarga el sobre en 3D (unos 2 MB, decorativo)
@@ -208,18 +130,18 @@ if (link) {
 
   async function open() {
     if (!dialog) build();
-    if (step === 'sent') reset();                          // tras enviar, otra vez desde el mensaje; si no, se conserva lo escrito
+    if (sent) resetSent();
     dialog.dataset.state = 'open';
     clearTimeout(closeTimer); dialog.classList.remove('is-closing');   // si se vuelve a abrir en pleno fundido de salida, se cancela el cierre pendiente
     if (!dialog.open) dialog.showModal();
     document.documentElement.classList.add('sachet-open');
-    (inputs[step] || textarea).focus({ preventScroll: true });   // en cuanto se abre, el cursor ya está en la barra del paso en el que se quedó
+    nameInput.focus({ preventScroll: true });   // en cuanto se abre, el cursor ya está en el primer campo (también en el móvil)
     if (lite()) { dialog.classList.add('is-lite'); return; }
     try {
       if (!stage) stage = await createStage(dialog, { reduced, onOpen: () => { dialog.dataset.state = 'open'; setTimeout(() => stage?.reset(), reduced ? 0 : 1100); } });
       stage.start();
     } catch (err) {
-      console.warn('Contact sachet: 3D unavailable', err); // sin el sobre, la ventana sigue igual
+      console.warn('Contact sachet: 3D unavailable', err); // sin el sobre, el formulario sigue igual
     }
   }
 
@@ -230,6 +152,7 @@ if (link) {
   });
   window.dizContact = { open }; // para abrirla desde otras piezas de la web
 }
+
 
 // ---------- El sobre en 3D ----------
 async function createStage(dialog, { reduced, onOpen }) {

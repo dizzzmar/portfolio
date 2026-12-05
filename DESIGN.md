@@ -107,7 +107,7 @@ A tomato-and-garden palette: red fruit, green plant, sky above, near-black behin
 ### Primary
 - **Accent** (#0c0c0b, `--accent`): near-black. The "View project" button, text selection and focus rings in Projects. There is no coloured accent on text or buttons.
 - **Cursor** (#e40000, `--cursor`): tomato red, used for the tomato itself. The cursor dot follows donut-studio.com instead: 16 px of #fff70d in `mix-blend-mode: difference` (blue on white, yellow on black), glued to the mouse with no lag, shrinking on press and opening into a "View" / "View project" pill over projects.
-- **Menu Red** (#e40000): the full-screen menu panel, the bars of the Contact form and the big footer. A vivid pure red (the reference site's #ff1a1f is brighter but gives cream text only 3.6:1); this is the brightest red that keeps cream text at 4.51:1 (WCAG AA for small text).
+- **Menu Red** (#e40000): the full-screen menu panel, the Contact window and the big footer. A vivid pure red (the reference site's #ff1a1f is brighter but gives cream text only 3.6:1); this is the brightest red that keeps cream text at 4.51:1 (WCAG AA for small text).
 
 ### Secondary
 - **Lincoln Green** (#125603): background of About and Privacy, paired with Lime.
@@ -143,7 +143,7 @@ A tomato-and-garden palette: red fruit, green plant, sky above, near-black behin
 - **Display** (600, 56–140 px, 1.05, −0.05 em): page titles (About, Privacy, FAQs) and the «Selected projects» title.
 - **Headline** (600, 40–76 px, 1.05): large section titles.
 - **Title** (600, 24–44 px, 1.05): section titles and the project name in its bar.
-- **Body** (400, 16 px, 1.45, measure 34 em): all running text, lists and answers, after the reference kellauren.design (one text size; hierarchy by weight and space). The first paragraph of each page and the block headings share this size in 700. Only titles and the Contact envelope are larger.
+- **Body** (400, 16 px, 1.45, measure 34 em): all running text, lists and answers, after the reference kellauren.design (one text size; hierarchy by weight and space). The first paragraph of each page and the block headings share this size in 700. Only titles are larger.
 - **Label** (400, 14 px, 1.3): bar links, buttons, footer, dates and every secondary line.
 - **Caps** (400, 11 px, 0.06 em, uppercase): small labels and credits only.
 - **Menu link** (700, 30–64 px from 821 px wide, 52–84 px below, 1, −0.045 em; −0.035 em below 1100 px): the five big links in the menu (`--fs-menu`). Cream on red gets one step more weight than the 600 titles so it does not look thinner. **Digital Archive** is half that size (600, `max(18px, 0.5 × --fs-menu)`, 24 px on a phone), on its own line under Projects, inside the same centred block.
@@ -179,7 +179,7 @@ Close and a little funny: precise when used daily, playful where visitors do not
 - **About** (`.claude/notes/design/about.md`): green page, sticky holographic portrait (the pixel-art island now lives in the Playground).
 - **Plant Lab and Playground** (`.claude/notes/design/playground.md`): the node sandbox in a typographic-poster look, and the dot field.
 - **Digital Archive** (`.claude/notes/design/archive.md`): black, endless walls without text, piece viewer, white pixel trail.
-- **Contact** (`.claude/notes/design/contact.md`): mustard window, a conversation in red bars (message → name → email → send), and the DIZ sachet.
+- **Contact** (`.claude/notes/design/contact.md`): Menu Red window with a classic Name / Email / Message form (thin cream lines, one cream «Send» button) and the small DIZ sachet.
 - **The Room** (`.claude/notes/design/room.md`): 3D shelf rendering and the Pokémon album.
 
 ### Buttons
@@ -208,4 +208,4 @@ Close and a little funny: precise when used daily, playful where visitors do not
 
 ## Shared red
 
-The principal interface red is `--brand-red: #e40000`, a pure saturated red shared by `--menu-red` and the tomato-red token alias. Menu, big footer, FAQs, Think pieces, Contact’s large lettering/bars derive from it. It gives 4.89:1 on white and 4.56:1 against cream. `--brand-red-ink: #9f0000` is the single darker variant for text on pink and small text on mustard. Colour inside client artwork, photographs, 3D models, favicons and the terminal’s themed ASCII art is not recoloured by this interface change. The difference-blended cursor keeps its existing behaviour.
+The principal interface red is `--brand-red: #e40000`, a pure saturated red shared by `--menu-red` and the tomato-red token alias. Menu, big footer, FAQs, Think pieces, the Contact window derive from it. It gives 4.89:1 on white and 4.56:1 against cream. `--brand-red-ink: #9f0000` is the single darker variant for text on pink. Colour inside client artwork, photographs, 3D models, favicons and the terminal’s themed ASCII art is not recoloured by this interface change. The difference-blended cursor keeps its existing behaviour.
