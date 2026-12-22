@@ -43,3 +43,5 @@ Project name: **Vanilla-licious**. Client: **Soap & Glory**. The project bar, ma
 - **Proyectos quitados (nov 2026):** «Schweppes» y «Schweppes x The Gentlemen» se han borrado del todo (páginas, imágenes, vídeos, portada, sitemap, llms.txt, machine, terminal, tarjetas «More works» y paletas). Quedan Lexus, Soap & Glory, ENMAD y Plant Lab. Las 404 las cubre `404.html`. Siguen los logos de cliente «Schweppes» de About y la FAQ.
 
 - **Proyecto «Schweppes x The Gentlemen» restaurado (dic 2026):** vuelven su página y sus cinco imágenes (sin vídeo), su fila en Selected projects (contador (6)), su paleta de color y su tarjeta en «More works» de Enmad, Lexus, Soap & Glory, Plant Lab y la plantilla. La página sigue con `noindex`, como estaba.
+
+- **Pulido (dic 2026):** el margen lateral de la lista de proyectos, las fichas y Posters es `--bar-gutter` (24 px, 14 px en móvil), el mismo de la barra. El aviso de propiedad (`.case-credit`) usa las columnas de `.st-layout`. En «More works» cada tarjeta lleva el nombre del proyecto («Vanilla-licious»), no el del cliente. El reproductor dice «Sound on / Sound off», como el footer.

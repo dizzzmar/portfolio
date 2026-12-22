@@ -91,6 +91,7 @@ main { padding: 0 var(--margin); }
 
 .statement {
   grid-area: statement;
+  text-wrap: pretty;
   max-width: var(--measure); /* líneas más cortas, más fáciles de leer */
   margin-top: clamp(20px, 4vh, 48px);
   font-size: var(--fs-read);
@@ -173,7 +174,7 @@ main { padding: 0 var(--margin); }
 .now-playing { text-decoration: none; }
 .np-row { display: grid; grid-template-columns: 84px 1fr; gap: 16px; align-items: center; }
 .np-item + .np-item { margin-top: 20px; }
-.np-date { margin-top: 14px; font-size: var(--fs-s); opacity: .6; }   /* una sola fecha para toda la tarjeta: se edita a mano en about/index.html */
+.np-date { margin-top: 14px; font-size: var(--fs-s); opacity: .8; }   /* una sola fecha para toda la tarjeta: se edita a mano en about/index.html */
 .np-row img { width: 84px; height: 84px; object-fit: cover; }
 .np-row .np-film { height: 120px; }
 .np-row p { font-size: var(--fs-s); line-height: 1.35; }
@@ -246,9 +247,9 @@ main { padding: 0 var(--margin); }
 .about-card .intro { display: block; padding-top: 0; }
 .about-card .name { margin-left: -.04em; }
 .about-card .statement { margin-top: clamp(20px, 3vw, 40px); max-width: none; } /* ocupa las dos columnas de debajo */
-.about-card .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.about-card .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: clamp(28px, 4.5vh, 44px); }
 .about-card .fact-values { grid-column: 2; }
-.about-card .now-playing { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gutter); }
+.about-card .now-playing { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }   /* las mismas dos columnas de arriba, también con el mismo hueco */
 .about-card .now-playing .np-item + .np-item { margin-top: 0; }
 .about-card .np-date { grid-column: 1 / -1; }
 .about-card .np-row + .np-row { margin-top: 0; }
@@ -261,6 +262,9 @@ main { padding: 0 var(--margin); }
   .about-photo { position: sticky; top: var(--nav-h); height: calc(100vh - var(--nav-h) - 24px); }
   .about-card { margin-top: var(--nav-h); padding-top: clamp(20px, 3vw, 48px); }
 }
+
+/* Tableta en vertical: la foto empieza a la altura del nombre (centrada quedaba a media pantalla, lejos del texto) */
+@media (min-width: 761px) and (max-aspect-ratio: 1 / 1) { .about-photo { place-content: start center; align-items: start; padding-top: calc(var(--page-start-gap) + 10px); } }
 
 @media (max-width: 760px) {
   .about-photo { position: sticky; top: 0; height: calc(var(--nav-h) + 46vh); padding: var(--nav-h) 0 24px; box-sizing: border-box; z-index: 0; }

@@ -2,7 +2,7 @@
    Referencia: nicolo-lombardi.com/archive/la-barra. El índice lista las colecciones; cada colección es un muro infinito de piezas
    (js/archive-wall.js, que usa el mismo motor que el álbum: js/room/infinite-card-grid.js). Sin textos de ayuda: las piezas no llevan pie.
    Orden: base · barra · índice · muro · estados · movimiento. */
-:root { --bg: #0c0c0b; --ink: var(--cream); --hair: rgba(244, 239, 230, .18); --gutter: clamp(16px, 1.2vw, 24px); }
+:root { --bg: #0c0c0b; --ink: var(--cream); --hair: rgba(244, 239, 230, .18); --gutter: var(--bar-gutter); }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { background: var(--bg); }
 body { min-height: 100vh; min-height: 100svh; color: var(--ink); background: transparent; font-family: var(--font-ui); font-size: var(--fs-read); font-weight: var(--fw-regular); line-height: var(--lh-body); overflow-x: clip; }

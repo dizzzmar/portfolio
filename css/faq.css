@@ -7,7 +7,7 @@
 :root { --bg: #fff; --ink: var(--menu-red); --dim: 1; interpolate-size: allow-keywords; } /* permite animar de altura 0 a «auto» (Chrome y Edge; en el resto se abre sin animar) */
 
 .faq { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(24px, 4vw, 72px); align-items: start; padding-bottom: clamp(48px, 7vw, 120px); }
-.faq-side { position: sticky; top: calc(var(--nav-h) + clamp(24px, 4vw, 56px)); padding-top: clamp(40px, 7vw, 110px); }
+.faq-side { position: sticky; top: 0; padding-top: calc(var(--nav-h) + clamp(40px, 7vw, 110px) + 10px); } /* mismo inicio que .faq-list; los 10 px igualan las mayúsculas del título con las de la primera pregunta */
 .faq h1 { font-family: var(--font-display); font-size: var(--fs-h1); font-weight: var(--fw-title); letter-spacing: -.055em; line-height: .95; }
 
 .faq-list { display: grid; gap: clamp(8px, 1.2vw, 18px); padding-top: calc(var(--nav-h) + clamp(40px, 7vw, 110px)); }

@@ -8,7 +8,7 @@
 .archive-trail { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 
 /* ---------- Aviso ---------- */
-.pz-note { max-width: 52ch; padding: clamp(24px, 3.5vh, 40px) var(--edge) 0; font-size: var(--fs-read); line-height: var(--lh-body); letter-spacing: -.01em; }
+.pz-note { max-width: calc(52ch + 2 * var(--edge)); padding: clamp(24px, 3.5vh, 40px) var(--edge) 0; font-size: var(--fs-read); line-height: var(--lh-body); letter-spacing: -.01em; }
 
 /* ---------- Collage: columnas que se llenan de arriba abajo; las piezas recortadas (merch, mockups) flotan sobre el fondo ---------- */
 .pz-grid { list-style: none; columns: 4; column-gap: clamp(16px, 2.4vw, 40px); padding: clamp(32px, 5vw, 72px) var(--edge) 0; }

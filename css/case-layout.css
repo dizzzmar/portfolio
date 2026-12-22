@@ -38,7 +38,7 @@
 .st-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; font-size: var(--fs-s); line-height: 1.3; }
 .st-facts dt { color: var(--pl-soft); margin-bottom: 4px; }
 .st-facts dd { font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
-.st-intro p { max-width: 48ch; font-size: var(--fs-read); font-weight: var(--fw-regular); line-height: var(--lh-body); letter-spacing: -.01em; }
+.st-intro p { max-width: 48ch; font-size: var(--fs-read); font-weight: var(--fw-regular); line-height: var(--lh-body); letter-spacing: -.01em; text-wrap: pretty; }
 .st-intro p + p { margin-top: .9em; }
 
 .st-index { padding-bottom: 4px; } /* justo bajo los datos: se ve nada más llegar */
