@@ -61,20 +61,20 @@ Regla fácil: **textos → archivos `.html`**, **aspecto → `.css`**, **animaci
 ## Tareas habituales
 
 ### Cambiar un texto de una fila de la lista Projects de la home
-Abre `index.html` y busca `work-list` (Ctrl+F). Cada proyecto es un bloque `<li class="work-item">`. Cambia el año (`wi-date`), el nombre (`wi-name`) o las etiquetas (`wi-tags`). Cada fila lleva una imagen o un vídeo grande (`wi-tile`), o tres piezas verticales en fila con `--cols: 3`. La página tiene dos columnas: el título «Projects» fijo a la izquierda y los proyectos a la derecha. Al cambiar el recuento de proyectos, actualiza el `(7)` del título.
+Abre `index.html` y busca `work-list` (Ctrl+F). Cada proyecto es un bloque `<li class="work-item">`. Cambia el año (`wi-date`), el nombre (`wi-name`) o las etiquetas (`wi-tags`). Cada fila lleva una imagen o un vídeo grande (`wi-tile`), o tres piezas verticales en fila con `--cols: 3`. La página tiene dos columnas: el título «Projects» fijo a la izquierda y los proyectos a la derecha. Al cambiar el recuento de proyectos, actualiza el `(6)` del título.
 
 ### Cambiar el texto de una página de proyecto
 Abre `project/<nombre>/index.html`. Los trozos editables están marcados con comentarios (`EDITA:`): nombre, año y cliente, datos de la columna izquierda, texto y las imágenes o vídeos de cada parte.
 
 ### Añadir piezas o una colección al Digital Archive
-Cada pieza del archivo es un `.webp` recortado a su forma, con fondo transparente (lado largo de ~1000 px), en `assets/archive/<colección>/`. Para añadir una pegatina: sube el `.webp` a `assets/archive/fruit-stickers/` y añade su bloque a `items.json` (`id` es la dirección de la pieza, `name` el texto alternativo y el título del visor, `src` el archivo, `width` y `height` sus medidas y `facts` las filas de datos del visor, p. ej. `[["Country", "Spain"], ["Location", "Madrid"]]`; sin `facts` no se dibuja ninguna fila); luego actualiza el recuento de `archive/index.html`. Una colección nueva: copia `archive/fruit-stickers/` a `archive/<nombre>/` (ya lleva el botón «Back» al índice), cambia el título, las migas, `data-base` y los textos, crea `assets/archive/<nombre>/items.json`, añade su fila en `archive/index.html` y su dirección en `sitemap.xml`, `llms.txt` y `machine/index.html`.
+Cada pieza del archivo es un `.webp` recortado a su forma, con fondo transparente (lado largo de ~1000 px), en `assets/archive/<colección>/`. Para añadir una pegatina: sube el `.webp` a `assets/archive/fruit-stickers/` y añade su bloque a `items.json` (`id` es la dirección de la pieza, `name` el texto alternativo y el título del visor, `src` el archivo, `width` y `height` sus medidas y `facts` las filas de datos del visor, p. ej. `[["Country", "Spain"], ["Location", "Madrid"]]`; sin `facts` no se dibuja ninguna fila); luego actualiza el recuento de `archive/index.html`. Una colección nueva: copia `archive/fruit-stickers/` a `archive/<nombre>/` (ya lleva el botón «Back» al índice), cambia el título, las migas, `data-base` y los textos, crea `assets/archive/<nombre>/items.json`, añade su fila en `archive/index.html` y su dirección en `sitemap.xml` y `llms.txt`.
 
 ### Crear un proyecto nuevo
 1. Duplica `templates/project-template` y muévela a `project/<nombre-del-proyecto>/` (sin espacios ni acentos, con guiones).
 2. Crea `assets/projects/<nombre-del-proyecto>/` y sube allí las imágenes (`.webp`, en dos tamaños: 800 y 1600 px de ancho) y los vídeos (`.mp4`).
 3. En el nuevo `index.html`, cambia `nombre-del-proyecto` por el nombre real (Ctrl+F, "reemplazar todo") y edita los textos marcados con `EDITA:`. La plantilla trae ejemplos de película, clip en bucle e imágenes: deja los que uses y borra el resto.
    Colores propios (opcional): añade `data-palette="nombre"` a `<html>` y define esa paleta en `css/palettes.css` (hay cinco de ejemplo; comprueba el contraste). Sin él, la ficha es blanca.
-4. Abre `templates/project-card.html`, copia el `<li>` y pégalo en la lista `work-list` de `index.html`, donde quieras que salga (el orden en el código = el orden en la página), y actualiza el `(7)` del título.
+4. Abre `templates/project-card.html`, copia el `<li>` y pégalo en la lista `work-list` de `index.html`, donde quieras que salga (el orden en el código = el orden en la página), y actualiza el `(6)` del título.
 5. Cuando esté listo, borra la línea `<meta name="robots" content="noindex">` de la página del proyecto y añade su dirección a `sitemap.xml`.
 6. Si cambias un `.css` o un `.js`, sube el número `?v=` de sus enlaces en todas las páginas.
 
