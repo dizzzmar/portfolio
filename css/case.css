@@ -9,7 +9,7 @@
   --soft: rgba(20, 20, 20, .5);
   --line: rgba(20, 20, 20, .16);
   --panel: #f1f1ee;                  /* hueco de las imágenes mientras cargan */
-  --edge: clamp(16px, 1.2vw, 24px);
+  --edge: var(--bar-gutter);        /* el mismo margen que la barra, el tomate y el footer */
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -104,7 +104,7 @@ img, video { display: block; }
 @media (hover: none) { .player .player-toggle { opacity: 1; } }
 
 /* ---------- Aviso de propiedad (en todos los proyectos): en la columna de la descripción ---------- */
-.case-credit { display: grid; grid-template-columns: 41% minmax(0, 1fr); padding: clamp(40px, 5vw, 72px) var(--edge) 0; }
+.case-credit { display: grid; grid-template-columns: minmax(260px, 28%) minmax(0, 1fr); column-gap: clamp(24px, 4vw, 64px); /* las columnas de .st-layout: el aviso empieza donde las imágenes */ padding: clamp(40px, 5vw, 72px) var(--edge) 0; }
 .case-credit p { grid-column: 2; max-width: var(--measure); color: rgba(20, 20, 20, .72); font-size: var(--fs-s); line-height: 1.4; } /* 14 px y al 72 %: 6:1 sobre blanco (antes 11 px y 3,5:1) */
 
 /* ---------- Pie ---------- */

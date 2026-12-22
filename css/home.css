@@ -282,7 +282,7 @@ body.white-on { background-color: #fff; }
    Como las páginas de proyecto (css/case-layout.css) y donut-studio.com/work: a la izquierda el título, fijo mientras se baja; a la derecha, cada proyecto con una
    imagen o vídeo grande (esquinas rectas) y debajo su nombre, etiquetas y año. Los textos pequeños están apagados y se encienden al pasar el ratón.
    Los movimientos (aparecer, hover) están al final y se apagan con "reducir movimiento". Sin JavaScript todo se ve completo y quieto. */
-.work-grid { position: relative; z-index: 5; padding: 0 clamp(16px, 1.2vw, 24px); color: #fff; scroll-margin-top: 0; } /* al llegar con el enlace Projects, la barra de arriba queda justo en el borde de la pantalla */
+.work-grid { position: relative; z-index: 5; padding: 0 var(--bar-gutter); color: #fff; scroll-margin-top: 0; } /* al llegar con el enlace Projects, la barra de arriba queda justo en el borde de la pantalla */
 
 /* Barra de arriba, fija: se queda pegada arriba al llegar y los proyectos pasan por debajo. Misma tipografía y tamaño en todo;
    Lleva «Based in Madrid» y la hora. A la izquierda deja sitio al tomate (44 px + margen) y a la
@@ -296,7 +296,7 @@ body.white-on { background-color: #fff; }
   column-gap: 24px;
   align-items: center;
   height: var(--nav-h);
-  margin: 0 calc(-1 * clamp(16px, 1.2vw, 24px));
+  margin: 0 calc(-1 * var(--bar-gutter));
   padding: 0 clamp(300px, 24vw, 360px) 0 92px;
   background: transparent; /* sin relleno: no se ve ninguna barra, los proyectos pasan por debajo del texto */
   font: 500 var(--fs-s)/1.3 var(--font-ui);
@@ -376,7 +376,7 @@ body.white-on { background-color: #fff; }
 /* ---------- Móvil: el título arriba y los proyectos a todo lo ancho ---------- */
 @media (max-width: 760px) {
   /* La barra fija ocupa también el hueco de la barra de enlaces (así los proyectos no pasan por detrás) */
-  .work-top { grid-template-columns: 1fr; height: auto; padding: var(--nav-h) clamp(16px, 1.2vw, 24px) 12px; font-size: var(--fs-s); }
+  .work-top { grid-template-columns: 1fr; height: auto; padding: var(--nav-h) var(--bar-gutter) 12px; font-size: var(--fs-s); }
   .work-top p:not(.wt-creative) { display: none; } /* en móvil la barra solo lleva «Creative ___» */
   .work-top p { grid-column: 1; }
   .work-layout { grid-template-columns: minmax(0, 1fr); }
@@ -431,6 +431,8 @@ body.studies-on .fade, body.studies-on .work-grid { background-color: #ffa2d4; }
 body.studies-on .work-grid, body.studies-on .wi-date, body.studies-on .wi-tags, body.studies-on .site-foot,
 body.studies-on .work-top, body.studies-on .work-top .wt-creative > strong, body.studies-on .work-top p > span,
 body.studies-on .nav-links a, body.studies-on .nav-links a:hover { color: var(--brand-red-ink); }
+/* También con el proyecto encendido (ratón encima, foco o centro de la pantalla en el móvil): si no, el año y las etiquetas pasaban a negro sobre el rosa */
+body.studies-on .work-list .work-item > a .wi-date, body.studies-on .work-list .work-item > a .wi-tags { color: var(--brand-red-ink); }
 body.studies-on .work-top, body.studies-on .nav { mix-blend-mode: normal; }
 body.studies-on .wi-media { background: rgba(143, 16, 3, .08); }
 body.studies-on ::selection { background: var(--brand-red-ink); color: #ffa2d4; }

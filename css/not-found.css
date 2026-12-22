@@ -102,6 +102,7 @@ body {
 
 .message {
   max-width: 40ch;
+  text-wrap: balance;
   font-size: var(--fs-lead);
   line-height: 1.4;
   text-shadow: 0 1px 10px rgba(0, 30, 80, 0.3);

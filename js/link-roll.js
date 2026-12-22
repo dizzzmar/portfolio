@@ -8,10 +8,12 @@
   const SKIP = '.work-item, .pz-tile, .mw-card, .case-back, .case-logo, .nav-logo, .menu-logo, .pz-set, .client-list, .pg-btn, .player, .sachet-in, [data-cursor], [data-no-roll]';
   const segment = window.Intl && Intl.Segmenter ? ((s) => [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)].map((x) => x.segment)) : (s) => Array.from(s);
 
+  // ¿El enlace tiene texto fuera de su <span>? («Graphic identity <span>(30)</span>»): no se parte, o solo se animaría el número y el nombre accesible sería «(30)»
+  const mixed = (a) => [...a.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
   function prepare(a) {
     if (a.dataset.roll || a.closest(SKIP)) return;
     // Solo texto; o un único <span> con solo texto (los enlaces grandes del menú llevan su texto en un span que hace de máscara)
-    const host = a.children.length === 1 && a.children[0].tagName === 'SPAN' && !a.children[0].children.length ? a.children[0] : a;
+    const host = a.children.length === 1 && a.children[0].tagName === 'SPAN' && !a.children[0].children.length && !mixed(a) ? a.children[0] : a;
     if (host.children.length || [...host.childNodes].some((n) => n.nodeType !== 3)) return;
     const text = host.textContent;
     if (!text.trim() || text.length > 48) return;

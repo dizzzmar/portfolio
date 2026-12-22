@@ -30,7 +30,7 @@
       <button class="player-toggle" type="button"><span class="player-state">Pause</span><span class="player-time">00:00 / 00:00</span></button>
       <div class="player-bar">
         <div class="player-track" role="slider" tabindex="0" aria-label="Video position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
-        <button class="player-sound" type="button">Sound : off</button>
+        <button class="player-sound" type="button">Sound off</button>
         <button class="player-full" type="button">Full screen</button>
       </div>`);
     const state = box.querySelector('.player-state');
@@ -51,7 +51,7 @@
       time.textContent = fmt(video.currentTime) + ' / ' + fmt(d);
       state.textContent = video.paused ? 'Play' : 'Pause';
       toggleButton.setAttribute('aria-label', video.paused ? 'Play video' : 'Pause video');
-      sound.textContent = 'Sound : ' + (video.muted ? 'off' : 'on');
+      sound.textContent = 'Sound ' + (video.muted ? 'off' : 'on');
       sound.setAttribute('aria-pressed', String(!video.muted));
       const expanded = document.fullscreenElement === box || video.webkitDisplayingFullscreen;
       full.textContent = expanded ? 'Exit full screen' : 'Full screen';
