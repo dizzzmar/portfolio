@@ -11,7 +11,7 @@ const link = document.querySelector('.nav-links a[href^="mailto:"], .case-nav a[
 if (link) {
   const email = decodeURIComponent(link.href.replace(/^mailto:/, '').split('?')[0]);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let dialog = null, stage = null, form = null, closeTimer = 0;
+  let dialog = null, stage = null, loading = null, form = null, closeTimer = 0;
   let nameInput, emailInput, textarea, sendBtn, errorEl, statusEl, sent = false, pending = false;
 
   const el = (tag, attrs = {}, kids = []) => {
@@ -138,9 +138,11 @@ if (link) {
     nameInput.focus({ preventScroll: true });   // en cuanto se abre, el cursor ya está en el primer campo (también en el móvil)
     if (lite()) { dialog.classList.add('is-lite'); return; }
     try {
-      if (!stage) stage = await createStage(dialog, { reduced, onOpen: () => { dialog.dataset.state = 'open'; setTimeout(() => stage?.reset(), reduced ? 0 : 1100); } });
-      stage.start();
+      loading ??= createStage(dialog, { reduced, onOpen: () => { dialog.dataset.state = 'open'; setTimeout(() => stage?.reset(), reduced ? 0 : 1100); } });
+      stage = await loading;
+      if (dialog.open) stage.start();   // si se cerró mientras se descargaba, el 3D no arranca a escondidas
     } catch (err) {
+      loading = null;
       console.warn('Contact sachet: 3D unavailable', err); // sin el sobre, el formulario sigue igual
     }
   }

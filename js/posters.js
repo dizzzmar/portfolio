@@ -70,7 +70,7 @@ import { fadeViewer } from './viewer-motion.js?v=20261107motion1';
     // la siguiente, ya descargada
     if (p.images.length > 1) { const n = new Image(); n.src = p.images[(idx + 1) % p.images.length].src; }
   }
-  function open(slug, i = 0) {
+  function open(slug, i = 0, push = false) {
     const p = projects[slug]; if (!p) return;
     cur = slug;
     title.textContent = p.title;
@@ -84,10 +84,12 @@ import { fadeViewer } from './viewer-motion.js?v=20261107motion1';
     if (i === 0 && p.tile.classList.contains('is-cycle')) { const on = [...p.tile.querySelectorAll('.pz-frame img')].findIndex((im) => im.classList.contains('is-on')); if (on > 0) i = on; }
     if (!dlg.open) { dlg.showModal(); root.classList.add('pz-open'); dlg.focus({ preventScroll: true }); fadeViewer(dlg, true); } else fadeViewer(dlg, true); // el foco en el visor, no en la flecha de atrás
     show(i, false);
-    history.replaceState(null, '', hashFor());
+    // Desde el collage se añade un paso al historial: así «atrás» cierra el visor en vez de salir de la página
+    if (push) { history.pushState(null, '', hashFor()); pushed = true; } else history.replaceState(null, '', hashFor());
   }
   async function close(fromHash) {
     if (!dlg.open) return;
+    if (pushed) { pushed = false; if (!fromHash) { history.back(); return; } }   // se deshace ese paso; el cambio de dirección lo cierra (route)
     if (!await fadeViewer(dlg, false)) return;
     dlg.close(); root.classList.remove('pz-open');
     if (!fromHash) history.replaceState(null, '', location.pathname + location.search);
@@ -104,7 +106,7 @@ import { fadeViewer } from './viewer-motion.js?v=20261107motion1';
   document.addEventListener('click', (e) => {
     const a = e.target.closest('.pz-tile'); if (!a) return;
     e.preventDefault(); opener = a;
-    open(a.getAttribute('href').slice(1));
+    open(a.getAttribute('href').slice(1), 0, true);
   });
   addEventListener('hashchange', route);
   if (location.hash) route();

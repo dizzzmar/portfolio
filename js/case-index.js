@@ -4,7 +4,7 @@
   const links = [...document.querySelectorAll('.st-index a[href^="#"]')];
   const parts = links.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
   if (!parts.length || !('IntersectionObserver' in window)) return;
-  const mark = (id) => links.forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + id));
+  const mark = (id) => links.forEach((a) => { if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
   // La parte «actual» es la que cruza una línea a un tercio de la pantalla
   const io = new IntersectionObserver((entries) => {
     entries.filter((e) => e.isIntersecting).forEach((e) => mark(e.target.id));
