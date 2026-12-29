@@ -45,3 +45,4 @@ Project name: **Vanilla-licious**. Client: **Soap & Glory**. The project bar, ma
 - **Proyecto «Schweppes x The Gentlemen» restaurado (dic 2026):** vuelven su página y sus cinco imágenes (sin vídeo), su fila en Selected projects (contador (6)), su paleta de color y su tarjeta en «More works» de Enmad, Lexus, Soap & Glory, Plant Lab y la plantilla. La página sigue con `noindex`, como estaba.
 
 - **Pulido (dic 2026):** el margen lateral de la lista de proyectos, las fichas y Posters es `--bar-gutter` (24 px, 14 px en móvil), el mismo de la barra. El aviso de propiedad (`.case-credit`) usa las columnas de `.st-layout`. En «More works» cada tarjeta lleva el nombre del proyecto («Vanilla-licious»), no el del cliente. El reproductor dice «Sound on / Sound off», como el footer.
+- **Visor de Posters y «atrás»:** abrir una pieza desde el collage añade un paso al historial, así el botón «atrás» del navegador cierra el visor en vez de salir de la página (`js/posters.js`).

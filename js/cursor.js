@@ -24,11 +24,12 @@
   let picEl = null, picToken = 0, picReady = false;
   const loadList = (url) => { if (!lists.has(url)) lists.set(url, fetch(url).then((r) => r.json()).then((d) => ({ base: url.replace(/[^/]*$/, ''), items: d.items || [] })).catch(() => ({ base: '', items: [] }))); return lists.get(url); };
   const preload = (src) => { if (!loaded.has(src)) { const im = new Image(); im.decoding = 'async'; im.src = src; loaded.set(src, im); } return loaded.get(src); };
+  const small = (it) => it.thumb || it.src;                         // el cursor mide 120 px como mucho: basta la miniatura (las portadas grandes pesan hasta 1 MB)
   // La carga empieza al abrir la página, sin esperar a que el ratón llegue: la imagen del enlace y todas las piezas de las listas «random:».
   // (Antes se pedía al pasar por encima: hasta que llegaba, el punto ya se había apartado y no se veía nada.)
   const warm = () => document.querySelectorAll('[data-cursor-pic]').forEach((el) => {
     const spec = el.dataset.cursorPic;
-    if (spec.startsWith('random:')) loadList(spec.slice(7)).then(({ base, items }) => items.forEach((it) => preload(base + it.src)));
+    if (spec.startsWith('random:')) loadList(spec.slice(7)).then(({ base, items }) => items.forEach((it) => preload(base + small(it))));
     else preload(spec);
   });
   if (navigator.connection?.saveData) { /* con ahorro de datos no se precarga: se pide al pasar */ } else if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 1500 }); else setTimeout(warm, 300);
@@ -39,9 +40,9 @@
     if (spec.startsWith('random:')) {
       const { base, items } = await loadList(spec.slice(7));
       if (token !== picToken || !items.length) return;
-      const ready = items.filter((it) => loaded.get(base + it.src)?.complete);   // mejor una pieza que ya esté lista que una que aún se está bajando
+      const ready = items.filter((it) => loaded.get(base + small(it))?.complete);   // mejor una pieza que ya esté lista que una que aún se está bajando
       const pool = ready.length ? ready : items;
-      src = base + pool[Math.floor(Math.random() * pool.length)].src;
+      src = base + small(pool[Math.floor(Math.random() * pool.length)]);
       rot = Math.round(Math.random() * 28 - 14);                   // cada pegatina llega con un giro distinto
     }
     pic.style.setProperty('--rot', rot + 'deg');
