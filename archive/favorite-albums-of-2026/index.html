@@ -43,6 +43,7 @@
   <link rel="stylesheet" href="/css/contact-sachet.css?v=20261205contact1">
 <script type="speculationrules">{"prefetch":[{"urls":["/about/","/archive/","/faq/","/room.html","/posters/"],"eagerness":"eager"},{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 <link rel="stylesheet" href="/css/motion.css?v=20261107motion1">
+<link rel="stylesheet" href="/css/album-pack.css?v=20261231pack1">
 </head>
 <body id="top" class="theme-black">
 
@@ -60,17 +61,21 @@
   </ul>
 </nav>
 
-<!-- CUENTA ATRÁS · horas, minutos y segundos hasta la fecha de «datetime» (js/countdown.js). EDITA: la fecha lleva la zona horaria (+01:00 = Madrid en invierno),
-     así llega a cero en el mismo instante en todo el mundo. Al llegar se queda en 00:00:00. -->
-<main class="archive-countdown">
+<!-- CUENTA ATRÁS y SOBRE · horas, minutos y segundos hasta la fecha de «datetime» (js/countdown.js). EDITA: la fecha lleva la zona horaria (+01:00 = Madrid en invierno),
+     así llega a cero en el mismo instante en todo el mundo. Al llegar a cero aparece el sobre «2026» (js/album-pack.js): se rasga y salen los álbumes de uno en uno,
+     del último al número 1. Los álbumes se editan en assets/archive/favorite-albums-of-2026/items.json. -->
+<main class="archive-countdown album-pack" data-items="/assets/archive/favorite-albums-of-2026/items.json">
   <h1 class="archive-hidden">Favorite albums of 2026</h1>
   <time class="countdown" role="timer" datetime="2026-12-31T15:00:00+01:00" data-countdown></time>
   <noscript><p class="archive-status">31 December 2026, 15:00 (Madrid)</p></noscript>
+  <button class="pack-stage" type="button" aria-label="Open the 2026 envelope" hidden></button>
+  <p class="pack-caption" aria-live="polite" hidden><span class="pack-title"><span class="pack-rank"></span> <span class="pack-name"></span></span><span class="pack-artist"></span></p>
 </main>
 <script type="module" src="/js/nav-tomato.js?v=20261227plain1"></script>
 <script type="module" src="/js/archive-trail.js?v=20261201trail6"></script>
 <script src="/js/cursor.js?v=20261205contact1" defer></script>
-<script src="/js/countdown.js?v=20261230albums1" defer></script>
+<script type="module" src="/js/album-pack.js?v=20261231pack1"></script>
+<script src="/js/countdown.js?v=20261231pack1" defer></script>
   <script type="module" src="/js/contact-sachet.js?v=20261205contact1"></script>
 <script src="/js/menu.js?v=20261228still1" defer></script>
 <script src="/js/link-roll.js?v=20261222polish1" defer></script>
