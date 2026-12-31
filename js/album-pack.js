@@ -160,22 +160,35 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     g.putImageData(d, 0, 0);
     return (to, w, h) => { to.save(); to.fillStyle = to.createPattern(c, 'repeat'); to.globalCompositeOperation = 'overlay'; to.fillRect(0, 0, w, h); to.restore(); };
   })();
-  const digits = (g, w, h, width, print) => {             // «2026» en rojo, sombreado por dentro como con aerógrafo
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    const t = c.getContext('2d');
-    t.font = '600 400px "Funnel Display"'; t.textBaseline = 'alphabetic'; t.letterSpacing = '-6px'; t.lineJoin = 'round';
-    const m = t.measureText('2026'), k = (w * width) / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight);
-    t.translate(w / 2, h / 2); t.scale(k, k * 1.18);
-    const at = ['2026', (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2];
-    t.fillStyle = t.strokeStyle = print || INK.red; t.lineWidth = 26; t.strokeText(...at); t.fillText(...at);
+  // «Fave albums of 2026» en letras gordas recortadas, cada una con su inclinación: [texto, centro y altura del renglón (partes del ancho), tamaño, separación]
+  const TITLE = [['Fave', .49, -.315, .35], ['albums', .5, -.035, .238], ['of', .15, .19, .135], ['2026', .595, .255, .285]];
+  const lettering = (g, w, h, print) => {
+    const layer = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = c.getContext('2d'); t.lineJoin = 'round'; t.textBaseline = 'alphabetic'; return t; };
+    const each = (t, draw) => TITLE.forEach(([text, x, y, size], row) => {
+      t.font = `600 ${size * w}px "Funnel Display"`;
+      const gap = size * w * .045, wide = [...text].map((l) => t.measureText(l).width + gap);
+      let at = x * w - wide.reduce((a, b) => a + b) / 2;
+      [...text].forEach((letter, k) => {
+        t.save(); t.translate(at + wide[k] / 2, h / 2 + (y + Math.sin(row * 3 + k * 2.4) * .012) * w); t.rotate(Math.sin(row * 5 + k * 1.9) * .055);
+        draw(letter, -t.measureText(letter).width / 2, size * w * .35, size * w); t.restore();
+        at += wide[k];
+      });
+    });
+    const t = layer();
+    each(t, (l, x, y, s) => { t.fillStyle = t.strokeStyle = print || INK.red; t.lineWidth = s * .055; t.strokeText(l, x, y); t.fillText(l, x, y); });
     if (!print) {
-      t.globalCompositeOperation = 'source-atop';
-      const shade = t.createLinearGradient(0, -170, 0, 170); shade.addColorStop(.55, 'rgba(255,120,150,0)'); shade.addColorStop(1, 'rgba(255,110,160,.6)');
-      t.fillStyle = shade; t.fillRect(-600, -300, 1200, 600);
-      t.globalCompositeOperation = 'source-over';
-      const q = at[1]; gloss(t, 17, [q + 46, -84, q + 98, -130, q + 56, -122], [q + 286, -40, q + 322, -118, q + 290, -96], [q + 516, -84, q + 568, -130, q + 526, -122], [q + 752, -10, q + 806, -108, q + 758, -70]);
-    }
-    g.drawImage(c, 0, 0);
+      t.globalCompositeOperation = 'source-atop';         // el aerógrafo: rosa arriba a la izquierda y granate abajo a la derecha de cada letra
+      each(t, (l, x, y, s) => { spray(t, s * .16, s * .34, s * .34, s * .26, '#a80f26'); spray(t, -s * .14, -s * .22, s * .24, s * .2, '#ff7d9c'); });
+      const shine = layer();                              // el brillo: la letra menos ella misma desplazada, solo en su esquina de arriba
+      each(shine, (l, x, y, s) => { shine.fillStyle = '#ffffff'; shine.fillText(l, x, y); });
+      shine.globalCompositeOperation = 'destination-out';
+      each(shine, (l, x, y, s) => { shine.fillText(l, x + s * .04, y + s * .045); });
+      const spot = layer();
+      each(spot, (l, x, y, s) => { spot.fillStyle = '#ffffff'; spot.beginPath(); spot.arc(-s * .15, 'aevumso'.includes(l) ? -s * .1 : -s * .27, s * .17, 0, 7); spot.fill(); });
+      shine.globalCompositeOperation = 'destination-in'; shine.drawImage(spot.canvas, 0, 0);
+      g.save(); g.shadowColor = 'rgba(214,40,110,.75)'; g.shadowBlur = w * .035; g.shadowOffsetY = w * .014; g.drawImage(t.canvas, 0, 0); g.restore();
+      g.drawImage(shine.canvas, 0, 0);
+    } else g.drawImage(t.canvas, 0, 0);
   };
   const fringe = (g, w, y, long, tips, seed) => {         // recorte que cuelga desde arriba, con mechones desiguales y más largo a los lados
     const wild = (k) => { const v = Math.sin(k * 12.9898 + seed) * 43758.5453; return v - Math.floor(v); };
@@ -191,31 +204,39 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     });
     g.lineTo(w + 9, -9); g.closePath();
   };
-  const blob = (g, w, h, print) => {                      // la mancha rosa pálido sobre la que va el año
-    const R = w * .455, y = h / 2;
-    g.beginPath(); g.moveTo(w / 2 - R, y - R * .06);
-    g.bezierCurveTo(w / 2 - R * .98, y - R * .62, w / 2 - R * .4, y - R * .8, w / 2 + R * .08, y - R * .76);
-    g.bezierCurveTo(w / 2 + R * .62, y - R * .74, w / 2 + R * 1.02, y - R * .44, w / 2 + R, y + R * .08);
-    g.bezierCurveTo(w / 2 + R * .97, y + R * .6, w / 2 + R * .42, y + R * .74, w / 2 - R * .12, y + R * .77);
-    g.bezierCurveTo(w / 2 - R * .66, y + R * .8, w / 2 - R * 1.02, y + R * .5, w / 2 - R, y - R * .06);
+  const blob = (g, w, h, print) => {                      // la mancha rosa pálido sobre la que va el título
+    const x = w / 2, y = h / 2, R = w * .47, T = w * .565;
+    g.beginPath(); g.moveTo(x - R, y - T * .1);
+    g.bezierCurveTo(x - R * 1.02, y - T * .75, x - R * .6, y - T * .98, x + R * .05, y - T);
+    g.bezierCurveTo(x + R * .7, y - T * 1.02, x + R * .96, y - T * .62, x + R * .98, y - T * .05);
+    g.bezierCurveTo(x + R * 1.03, y + T * .62, x + R * .72, y + T * .97, x + R * .02, y + T * .96);
+    g.bezierCurveTo(x - R * .68, y + T * .97, x - R * .98, y + T * .6, x - R, y - T * .1);
     if (print) { g.fillStyle = print; g.fill(); return; }
     g.save(); g.clip(); g.fillStyle = INK.pink; g.fillRect(0, 0, w, h);
-    spray(g, w * .47, y - w * .03, R * 1.12, R * .92, INK.blush, .42);
-    spray(g, w * .8, y + w * .2, w * .17, w * .13, INK.pink, .15);
+    spray(g, x - w * .02, y - w * .03, R * 1.12, T * 1.1, INK.blush, .5);
     g.restore();
+  };
+  const vinyl = (g, x, y, r) => {                         // un disco que asoma por detrás de la mancha
+    g.fillStyle = '#150a1c'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = r * .012;
+    for (let q = .5; q < .97; q += .09) { g.beginPath(); g.arc(x, y, r * q, 0, 7); g.stroke(); }
+    spray(g, x, y, r * .42, r * .42, INK.red, .75);
+    g.fillStyle = INK.blush; g.beginPath(); g.arc(x, y, r * .06, 0, 7); g.fill();
+    const a = (q, t) => [x + Math.cos(t) * r * q, y + Math.sin(t) * r * q];
+    gloss(g, r * .075, [...a(.82, .35), ...a(.82, 1.05), ...a(.89, .7)], a(.82, 1.27));
   };
   const scene2d = (g, w, h) => {
     const cy = h / 2;
     g.fillStyle = INK.blue; g.fillRect(0, 0, w, h);
-    g.save(); g.translate(w, h); g.rotate(Math.PI); g.fillStyle = INK.brown; fringe(g, w, h * .16, h * .085, 7, 4); g.fill(); g.restore();
+    vinyl(g, w * .69, cy + w * .5, w * .27);
+    g.save(); g.translate(w, h); g.rotate(Math.PI); g.fillStyle = INK.brown; fringe(g, w, h * .1, h * .07, 7, 4); g.fill(); g.restore();
     blob(g, w, h);
-    g.fillStyle = INK.olive; fringe(g, w, h * .25, h * .1, 8, 1.3); g.fill();
-    spray(g, w * .2, h * .77, w * .1, w * .085, INK.red, .55); gloss(g, w * .02, [w * .2, h * .77 - w * .045, w * .245, h * .77 - w * .015, w * .238, h * .77 - w * .045]);
-    gloss(g, w * .022, [w * .1, cy + w * .13, w * .25, cy + w * .285, w * .13, cy + w * .25], [w * .315, cy + w * .3], [w * .72, h * .06, w * .9, h * .13, w * .87, h * .07]);
+    g.fillStyle = INK.olive; fringe(g, w, cy - w * .6, h * .075, 8, 1.3); g.fill();
+    gloss(g, w * .02, [w * .075, cy + w * .2, w * .22, cy + w * .475, w * .09, cy + w * .4], [w * .285, cy + w * .51]);
   };
-  const art = paint(1024, 1756, (g, w, h) => { scene2d(g, w, h); digits(g, w, h, .8); grain(g, w, h); });
+  const art = paint(1024, 1756, (g, w, h) => { scene2d(g, w, h); lettering(g, w, h); grain(g, w, h); });
   // Qué es metal y qué es tinta impresa: verde = aspereza, azul = metal
-  const print = paint(1024, 1756, (g, w, h) => { g.fillStyle = 'rgb(0,72,150)'; g.fillRect(0, 0, w, h); blob(g, w, h, 'rgb(0,120,60)'); digits(g, w, h, .8, 'rgb(0,90,20)'); });
+  const print = paint(1024, 1756, (g, w, h) => { g.fillStyle = 'rgb(0,72,150)'; g.fillRect(0, 0, w, h); blob(g, w, h, 'rgb(0,120,60)'); lettering(g, w, h, 'rgb(0,90,20)'); });
   print.colorSpace = THREE.NoColorSpace;
 
   // Relieve: arrugas de papel metalizado y, en los dos cierres, las estrías verticales
@@ -417,7 +438,7 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
   const edge = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffa6da').multiplyScalar(2.6) }), none = new THREE.MeshBasicMaterial({ visible: false });
   const glossy = (map, shine, rim) => holo(new THREE.MeshPhysicalMaterial({ map, emissiveMap: map, metalness: 0, roughness: .5, clearcoat: .4, clearcoatRoughness: .2, envMapIntensity: .5, emissive: '#ffffff', emissiveIntensity: .52 }), shine, rim);
   const reverse = glossy(paint(1024, 1430, (g, w, h) => {
-    scene2d(g, w, h); digits(g, w, h, .7); grain(g, w, h);
+    scene2d(g, w, h); lettering(g, w, h); grain(g, w, h);
     g.strokeStyle = '#0b0212'; g.lineWidth = 92; g.strokeRect(0, 0, w, h);
   }), .3, 3.2);
   const deck = new THREE.Group();
