@@ -82,14 +82,14 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
 
   const shared = { uTime: { value: 0 }, uFlash: { value: 0 } };
   // Añade a un material el brillo holográfico: bandas rosas, violetas y azules que se mueven con el ángulo y con el tiempo
-  const holo = (material, strength, rim = 0) => {   // rim: filo de neón en el borde, del que sale el resplandor (las carátulas)
+  const holo = (material, strength, rim = 0, edge = 0) => {   // rim: filo de neón en el borde de las cartas; edge: filo fino de luz que sigue el contorno dentado del sobre
     material.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, shared, { uHolo: { value: strength }, uRim: { value: rim }, uGlow: { value: new THREE.Color('#ff5fb0') } });
+      Object.assign(s.uniforms, shared, { uHolo: { value: strength }, uRim: { value: rim }, uEdge: { value: edge }, uGlow: { value: new THREE.Color('#ff5fb0') } });
       const n = (v) => v.toFixed(4);
-      s.defines = { ...s.defines, CARD_W: n(CARD.w), CARD_H: n(CARD.h), CARD_R: n(CARD.r), TEXT_TOP: n(CARD.text) };
+      s.defines = { ...s.defines, CARD_W: n(CARD.w), CARD_H: n(CARD.h), CARD_R: n(CARD.r), TEXT_TOP: n(CARD.text), PACK_W: n(W), PACK_H: n(H), TEETH: n(TEETH), BITE: n(BITE) };
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', `#include <common>
-          uniform float uTime, uFlash, uHolo, uRim; uniform vec3 uGlow;
+          uniform float uTime, uFlash, uHolo, uRim, uEdge; uniform vec3 uGlow;
           vec3 orbs(vec2 p, float ph) {                                             // lunares de papel holográfico que se encienden y se apagan según el ángulo
             vec2 c = floor(p), r = fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453);
             float R = .05 + .3 * r.x * r.x, d = length(fract(p) - .5 - (r - .5) * .4);
@@ -108,6 +108,13 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
           tint = mix(tint, vec3(1., .86, .95), pow(.5 + .5 * cos(6.2832 * (ph * 1.7 + .2)), 6.) * .7);
           float inked = smoothstep(.0, .25, dot(diffuseColor.rgb, vec3(.33)));      // la tinta negra no brilla
           outgoingLight += tint * band * uHolo * mix(.12, 1., inked) * zone * (1. + uFlash * .7);
+          if (uEdge > 0.) {
+            vec2 e = abs(vMapUv - .5) * vec2(PACK_W, PACK_H);
+            float bite = abs(fract(vMapUv.x * TEETH) * 2. - 1.) * BITE;
+            float d = min(PACK_W * .5 - e.x, (PACK_H * .5 - bite - e.y) * .7);
+            float sweep = .35 + .65 * pow(.5 + .5 * cos(6.2832 * (vMapUv.x * .6 - vMapUv.y * .5 + hv.x * 1.5 + uTime * .12)), 2.);
+            outgoingLight += vec3(1., .44, .75) * (1. - smoothstep(.003, .012, d)) * sweep * uEdge * (1. + uFlash);
+          }
           if (uRim > 0.) {
             vec2 op = vMapUv * vec2(CARD_W, CARD_H);
             outgoingLight += (orbs(op * 7., ph) + orbs(op * 13. + 4., ph + .3) * .8) * (1. + uFlash)
@@ -137,7 +144,7 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
   };
 
   /* ---------- El sobre ---------- */
-  const W = 1.72, H = 2.95, HALF = W / 2, TALL = H / 2, CRIMP = .15, TEAR = TALL - .27, BULGE = .085;   // vertical, como un sobre de cromos; TEAR: altura por donde se rasga
+  const W = 1.72, H = 2.95, HALF = W / 2, TALL = H / 2, CRIMP = .15, TEAR = TALL - .27, BULGE = .085, TEETH = 30, BITE = .03;   // vertical, como un sobre de cromos; TEAR: altura por donde se rasga; TEETH y BITE: cuántos dientes tiene cada cierre y lo que miden
   const jag = (x) => 0.012 * Math.sin(x * 31) + 0.009 * Math.sin(x * 73 + 1.3) + 0.006 * Math.sin(x * 157 + 0.4);   // el borde roto, igual en las dos mitades
 
   // El frente del sobre: un color liso y el título, con cada renglón estirado hasta llenar su franja. Lo usan el sobre y el reverso de las cartas
@@ -169,7 +176,7 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const u = x / N, v = y / N, sealed = v < c || v > 1 - c;
       let e = 0;
-      if (sealed) e = Math.sin(u * Math.PI * 2 * 64) * 0.9;
+      if (sealed) e = Math.min(v, 1 - v) < c * .3 || Math.min(v, 1 - v) > c * .9 ? 0 : Math.cos(u * Math.PI * 2 * TEETH) * 2;   // una estría por diente, entre dos labios lisos
       else grid.forEach((g, o) => { e += Math.abs(noise(g, u, v) - .5) * 5 / (1 << o); });
       if (!sealed) {                                      // pliegues de tensión que nacen en los cierres y se pierden hacia el centro
         const near = Math.min(v - c, 1 - c - v), pull = Math.exp(-near * 13);
@@ -187,19 +194,18 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     return t;
   })();
 
-  const foil = holo(new THREE.MeshPhysicalMaterial({ map: art, normalMap: relief, normalScale: new THREE.Vector2(.5, .5), metalness: 1, metalnessMap: print, roughness: 1, roughnessMap: print, emissive: '#ffffff', emissiveMap: art, emissiveIntensity: .55, iridescence: .6, iridescenceIOR: 1.5, side: THREE.DoubleSide }), .26);
+  const foil = holo(new THREE.MeshPhysicalMaterial({ map: art, normalMap: relief, normalScale: new THREE.Vector2(.5, .5), metalness: 1, metalnessMap: print, roughness: 1, roughnessMap: print, emissive: '#ffffff', emissiveMap: art, emissiveIntensity: .55, iridescence: .6, iridescenceIOR: 1.5, side: THREE.DoubleSide }), .26, 0, 1.4);
   const lining = new THREE.MeshPhysicalMaterial({ color: '#d9c4e6', normalMap: relief, metalness: .9, roughness: .35, side: THREE.DoubleSide });
 
   // Cada mitad es una lámina: «grid» guarda la posición plana (x, y) y shape() la dobla según lo rasgado
   const sheet = (y0, y1, rows, face, material) => {
-    const COLS = 80, geo = new THREE.PlaneGeometry(1, 1, COLS, rows), flat = [];
+    const COLS = TEETH * 4, geo = new THREE.PlaneGeometry(1, 1, COLS, rows), flat = [];
     const uv = geo.attributes.uv;
     for (let i = 0; i < uv.count; i++) {
       const x = (uv.getX(i) - .5) * W;
-      const top = y1 === TEAR ? TEAR + jag(x) : y1, bottom = y0 === TEAR ? TEAR + jag(x) : y0;
-      // el borde de arriba y el de abajo, dentados como los de un sobre de cromos
-      const tooth = (Math.abs(((x * 22) % 1 + 1) % 1 - .5) - .25) * .035;
-      const y = lerp(y1 === TALL ? top + tooth : top, bottom, 1 - uv.getY(i) > 1 - 1e-6 ? 1 : 1 - uv.getY(i));
+      const bite = Math.abs((uv.getX(i) * TEETH) % 1 * 2 - 1) * BITE;   // los dos cierres, dentados como los de un sobre de cromos
+      const top = y1 === TEAR ? TEAR + jag(x) : y1 - bite, bottom = y0 === TEAR ? TEAR + jag(x) : y0 + bite;
+      const y = lerp(top, bottom, 1 - uv.getY(i));
       flat.push(x, y);
       uv.setXY(i, x / W + .5, y / H + .5);
     }
@@ -281,13 +287,11 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     lines.forEach((line, n) => g.fillText(line, g.measureText(line).actualBoundingBoxLeft, up + n * BASE * LEAD));
     g.restore();
   };
-  // El símbolo de rareza, como en las cartas: círculo, rombo y, para los tres primeros, estrella
-  const rarity = (g, rank, x, y, s) => {
+  // La rareza: estrellas huecas, más cuanto más arriba está el disco (una; dos del 6 al 4; tres en el 3 y el 2; cuatro en el número 1)
+  const star = (g, x, y, s) => {
     g.beginPath();
-    if (rank > 6) g.arc(x, y, s * .8, 0, 7);
-    else if (rank > 3) { g.moveTo(x, y - s); g.lineTo(x + s, y); g.lineTo(x, y + s); g.lineTo(x - s, y); }
-    else for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, d = k % 2 ? s * .48 : s * 1.15; g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
-    g.closePath(); g.fill();
+    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, d = k % 2 ? s * .48 : s; g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
+    g.closePath(); g.stroke();
   };
   // Carta blanca con marco plateado (dorado en el número 1): portada, título, artista y, al pie, el puesto y la rareza
   const cardFace = (album, i) => paint(1024, 1430, (g, w, h) => {
@@ -307,8 +311,9 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     g.fillRect(P, h - M - 100, S, 3);
     g.font = '500 42px "Funnel Sans"';
     g.fillText(`${album.rank}/${items.length}`, P, h - M - 38);
-    const stars = top ? 3 : 1;
-    for (let n = 0; n < stars; n++) rarity(g, album.rank, w - P - 22 - n * 52, h - M - 52, 20);
+    g.strokeStyle = INK; g.lineWidth = 4; g.lineJoin = 'round';
+    const stars = top ? 4 : album.rank < 4 ? 3 : album.rank < 7 ? 2 : 1;
+    for (let n = 0; n < stars; n++) star(g, w - P - 24 - n * 58, h - M - 50, 24);
   });
   const outline = new THREE.Shape(), cw = CARD.w / 2, ch = CARD.h / 2, cr = CARD.r;
   outline.moveTo(-cw + cr, -ch); outline.lineTo(cw - cr, -ch); outline.absarc(cw - cr, -ch + cr, cr, -Math.PI / 2, 0);
