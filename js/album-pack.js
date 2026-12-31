@@ -263,7 +263,7 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
   const PAIRS = [['#2b5fe8', '#ffcf1f'], ['#5a2a0c', '#c7e04b'], ['#ffcf1f', '#c21f1f'], ['#ff5a1f', '#1d0a2e'], ['#2b34d9', '#ff8fc4'], ['#f07ab5', '#4a0a2a'], ['#1f7a3a', '#ffe27a'], ['#b5121b', '#8fe0f0']];
   const light = (c) => { const { r, g, b } = new THREE.Color(c); return r * .2 + g * .7 + b * .1; };
   const colors = (album, i) => album.colors ?? PAIRS[i % PAIRS.length];
-  const letter = (album) => (album.font ? `"${album.font}"` : LOOK.font);   // la letra del título: la de su «font» en items.json (declarada en album-pack.css) o la del sobre
+  const letter = (album) => (album.font ? `"Fave ${album.font}"` : LOOK.font);   // la letra del título: la de su «font» en items.json (declarada en album-pack.css) o la del sobre
   // El título llena su franja, como en el sobre: se prueba en uno, dos o tres renglones y gana el reparto que menos deforma las letras
   const headline = (g, text, font, x, y, w, h) => {
     g.font = `400 200px ${font}`; g.textBaseline = 'alphabetic';
@@ -279,7 +279,7 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     });
     const { rows, tall, gap } = plans.reduce((a, b) => (b.cost < a.cost ? b : a));
     rows.forEach(({ line, b, sx, sy }, n) => {
-      sx = Math.min(sx, sy * 1.5); const fit = Math.min(sy, sx * 2.1);       // un título muy corto no se ensancha hasta el final; uno muy largo no se estira de más
+      sx = Math.min(sx, sy * 1.12); const fit = Math.min(sy, sx * 1.25);     // la letra apenas se deforma: si no llena la franja, queda centrada en su altura
       g.save(); g.translate(x, y + n * (tall + gap) + (tall - fit * (b.actualBoundingBoxAscent + b.actualBoundingBoxDescent)) / 2); g.scale(sx, fit);
       g.fillText(line, b.actualBoundingBoxLeft, b.actualBoundingBoxAscent); g.restore();
     });
