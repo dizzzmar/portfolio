@@ -16,6 +16,7 @@ const loadParts = () => Promise.all([
   import('three/addons/postprocessing/RenderPass.js'),
   import('three/addons/postprocessing/UnrealBloomPass.js'),
   import('three/addons/postprocessing/OutputPass.js'),
+  import('three/addons/postprocessing/Pass.js'),
   fetch(main.dataset.items).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }),
   document.fonts.load('600 100px "Funnel Display"', '2026'), document.fonts.load('400 200px "Dela Gothic One"', 'A'), document.fonts.load('400 100px "Jacquarda Bastarda 9"', 'Fave 2026'), document.fonts.load('500 50px "Funnel Sans"', 'A'),
 ]);
@@ -48,7 +49,7 @@ async function plainList() {
   main.classList.add('is-open');
 }
 
-function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }, items]) {
+function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }, { Pass, FullScreenQuad }, items]) {
   const clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, smooth = THREE.MathUtils.smoothstep;
 
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });   // si no hay WebGL lanza un error y sale la lista
@@ -80,21 +81,24 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
   scene.environment = pmrem.fromScene(studio, 0.03).texture;
   pmrem.dispose();
 
-  const shared = { uTime: { value: 0 }, uFlash: { value: 0 } };
+  const shared = { uTime: { value: 0 }, uFlash: { value: 0 }, uSweep: { value: -1 } };   // uSweep: por dónde va la luz que cruza la carta (0 a 1)
+  const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
   // Añade a un material el brillo holográfico: bandas rosas, violetas y azules que se mueven con el ángulo y con el tiempo
-  const holo = (material, strength, rim = 0, glow = '#ff5fb0') => {   // rim: filo de neón en el borde, del que sale el resplandor (las carátulas)
+  const holo = (material, strength, rim = 0, glow = '#ff5fb0', icon = blank, ground = '#000') => {   // rim: filo de neón en el borde, del que sale el resplandor (las carátulas)
     material.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, shared, { uHolo: { value: strength }, uRim: { value: rim }, uGlow: { value: new THREE.Color(glow) } });
+      Object.assign(s.uniforms, shared, { uHolo: { value: strength }, uRim: { value: rim }, uGlow: { value: new THREE.Color(glow) }, uIcon: { value: icon }, uGround: { value: new THREE.Color(ground) } });
       const n = (v) => v.toFixed(4);
       s.defines = { ...s.defines, CARD_W: n(CARD.w), CARD_H: n(CARD.h), CARD_R: n(CARD.r), TEXT_TOP: n(CARD.text) };
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', `#include <common>
-          uniform float uTime, uFlash, uHolo, uRim; uniform vec3 uGlow;
-          vec3 orbs(vec2 p, float ph) {                                             // lunares de papel holográfico que se encienden y se apagan según el ángulo
-            vec2 c = floor(p), r = fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453);
-            float R = .05 + .3 * r.x * r.x, d = length(fract(p) - .5 - (r - .5) * .4);
-            float on = pow(.5 + .5 * cos(6.2832 * (r.y * 3. + ph * 1.5)), 5.);
-            return mix(vec3(.45, .4, 1.), vec3(1., .5, .85), fract(r.x * 7.)) * smoothstep(R, R - .035, d) * (.45 + .55 * smoothstep(R * .4, R, d)) * on;
+          uniform float uTime, uFlash, uSweep, uHolo, uRim; uniform vec3 uGlow, uGround;
+          uniform sampler2D uIcon;
+          vec2 icons(vec2 p, float ph) {                                            // el patrón de iconos: x, la forma impresa; y, su brillo, que se enciende y se apaga según el ángulo
+            vec2 dx = dFdx(p), dy = dFdy(p); p.x += .5 * mod(floor(p.y), 2.);
+            vec2 c = floor(p); float r = fract(sin(dot(c, vec2(127.1, 311.7))) * 43758.5453);
+            float ink = textureGrad(uIcon, (fract(p) - .5) * 1.45 + .5, dx * 1.45, dy * 1.45).a;
+            float on = pow(.5 + .5 * cos(6.2832 * (r + ph * 1.6)), 5.);
+            return vec2(ink, ink * on * (.7 + step(.86, r) * 2.2));
           }`)
         .replace('#include <opaque_fragment>', `
           vec3 hv = normalize(vViewPosition);
@@ -110,15 +114,17 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
           outgoingLight += tint * band * uHolo * mix(.12, 1., inked) * zone * (1. + uFlash * .7);
           if (uRim > 0.) {
             vec2 op = vMapUv * vec2(CARD_W, CARD_H);
-            outgoingLight += (orbs(op * 7., ph) + orbs(op * 13. + 4., ph + .3) * .8) * (1. + uFlash)
-              * (art ? .1 : .22 * (1. - .85 * smoothstep(.03, .07, vMapUv.y) * smoothstep(.36, .32, vMapUv.y) * smoothstep(.98, .9, vMapUv.x)));   // casi nada detrás del texto
+            vec2 icon = icons(op * 6., ph);
+            float clear = art ? 1. : 1. - smoothstep(.03, .1, distance(diffuseColor.rgb, uGround));   // nunca encima de las letras
+            float quiet = !art && vMapUv.y < TEXT_TOP && vMapUv.y > .035 && abs(vMapUv.x - .5) < .45 ? .3 : 1.;   // y casi apagados a su alrededor
+            outgoingLight = mix(outgoingLight, uGlow * .8, icon.x * (art ? 0. : .14) * clear * quiet);
+            outgoingLight += mix(uGlow, vec3(1.), .45) * icon.y * (art ? .2 : .65) * clear * quiet;
+            outgoingLight += vec3(1., .97, .93) * exp(-pow((vMapUv.x * .8 + vMapUv.y * .35 - uSweep * 1.5 + .15) * 11., 2.)) * .5;   // la luz que la cruza
             vec2 q = abs(vMapUv - .5) * vec2(CARD_W, CARD_H) - vec2(CARD_W, CARD_H) * .5 + CARD_R;
             float inside = -(length(max(q, 0.)) + min(max(q.x, q.y), 0.) - CARD_R);
             float line = 1. - smoothstep(.0, .016, inside);
-            vec3 neon = uGlow * mix(.6, 1.1, smoothstep(.1, .7, vMapUv.y));
-            neon = mix(neon, vec3(1., .93, 1.), smoothstep(.9, 1.7, vMapUv.y + 1. - vMapUv.x));
-            float sweep = .55 + .45 * cos(6.2832 * (vMapUv.x * .6 - vMapUv.y * .5 + hv.x * 1.5 + uTime * .12));
-            outgoingLight += neon * line * sweep * uRim * (1. + uFlash);
+            float turn = .5 + .5 * cos(6.2832 * (vMapUv.x * .5 - vMapUv.y * .5 + hv.x * .8 + normal.x * .5 + uTime * .06));
+            outgoingLight += line * (uGlow * .55 + mix(uGlow, vec3(1.), .7) * (pow(turn, 6.) * .5 + pow(turn, 700.) * uRim) * (1. + uFlash));   // canto fino, con un punto de luz que lo recorre
           }
           #include <opaque_fragment>`);
     };
@@ -154,7 +160,7 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
   };
   const art = paint(1024, 1756, (g, w, h) => front(g, w, h, .125, .915));
   // Qué es metal y qué es tinta impresa: verde = aspereza, azul = metal
-  const print = paint(1024, 1756, (g, w, h) => front(g, w, h, .125, .915, 'rgb(0,72,165)', 'rgb(0,110,20)'));
+  const print = paint(1024, 1756, (g, w, h) => front(g, w, h, .125, .915, 'rgb(0,44,190)', 'rgb(0,100,20)'));
   print.colorSpace = THREE.NoColorSpace;
 
   // Relieve: arrugas de papel metalizado y, en los dos cierres, las estrías verticales
@@ -263,6 +269,27 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
   const PAIRS = [['#2b5fe8', '#ffcf1f'], ['#5a2a0c', '#c7e04b'], ['#ffcf1f', '#c21f1f'], ['#ff5a1f', '#1d0a2e'], ['#2b34d9', '#ff8fc4'], ['#f07ab5', '#4a0a2a'], ['#1f7a3a', '#ffe27a'], ['#b5121b', '#8fe0f0']];
   const light = (c) => { const { r, g, b } = new THREE.Color(c); return r * .2 + g * .7 + b * .1; };
   const colors = (album, i) => album.colors ?? PAIRS[i % PAIRS.length];
+  // Los iconos del patrón, dibujados en un cuadro de 100 × 100. Cada carta usa el de su «icon» en items.json o, si no trae, el que le toca por orden
+  const disc = (g, x, y, r) => { g.moveTo(x + r, y); g.arc(x, y, r, 0, 7); };
+  const petals = (g, n, far, r, turn = 0) => { for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + turn; disc(g, 50 + Math.cos(a) * far, 50 + Math.sin(a) * far, r); } };
+  const hole = (g, draw) => { g.fill(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); draw(); g.fill(); g.beginPath(); };
+  const ICONS = {
+    heart: (g) => { g.moveTo(50, 86); g.bezierCurveTo(-6, 48, 14, 12, 36, 14); g.quadraticCurveTo(47, 16, 50, 28); g.quadraticCurveTo(53, 16, 64, 14); g.bezierCurveTo(86, 12, 106, 48, 50, 86); },
+    window: (g) => { for (const x of [18, 53]) for (const y of [14, 52]) g.rect(x, y, 29, 34); },
+    fig: (g) => { g.moveTo(47, 8); g.lineTo(55, 8); g.bezierCurveTo(54, 34, 84, 44, 82, 66); g.bezierCurveTo(80, 96, 20, 96, 18, 66); g.bezierCurveTo(16, 44, 46, 34, 47, 8); },
+    note: (g) => { disc(g, 32, 76, 13); disc(g, 74, 68, 13); g.rect(37, 20, 8, 56); g.rect(79, 12, 8, 56); g.moveTo(37, 20); g.lineTo(87, 10); g.lineTo(87, 28); g.lineTo(37, 38); },
+    smile: (g) => { disc(g, 50, 50, 38); hole(g, () => { disc(g, 37, 41, 5.5); disc(g, 63, 41, 5.5); g.moveTo(28, 56); g.quadraticCurveTo(50, 90, 72, 56); g.quadraticCurveTo(50, 74, 28, 56); }); },
+    cactus: (g) => { g.roundRect(41, 8, 18, 84, 9); g.roundRect(14, 30, 12, 34, 6); g.roundRect(14, 52, 36, 12, 6); g.roundRect(74, 22, 12, 34, 6); g.roundRect(50, 44, 36, 12, 6); },
+    star: (g) => { for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, d = k % 2 ? 18 : 43; g.lineTo(50 + Math.cos(a) * d, 53 + Math.sin(a) * d); } },
+    moon: (g) => { disc(g, 48, 50, 38); hole(g, () => disc(g, 66, 40, 32)); },
+    flower: (g) => { petals(g, 6, 25, 14.5); hole(g, () => disc(g, 50, 50, 11)); },
+    dollar: (g) => { g.font = '800 96px "Funnel Display"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', 50, 53); },
+    flame: (g) => { g.moveTo(52, 6); g.bezierCurveTo(58, 30, 86, 40, 80, 68); g.bezierCurveTo(76, 98, 24, 98, 20, 68); g.bezierCurveTo(18, 52, 28, 44, 32, 32); g.bezierCurveTo(38, 42, 40, 44, 42, 46); g.bezierCurveTo(50, 34, 52, 22, 52, 6); },
+    clover: (g) => { petals(g, 4, 23, 19, Math.PI / 4); g.moveTo(48, 50); g.lineTo(56, 50); g.lineTo(66, 96); g.lineTo(57, 96); },
+    ghost: (g) => { g.moveTo(18, 88); g.lineTo(18, 44); g.bezierCurveTo(18, 0, 82, 0, 82, 44); g.lineTo(82, 88); for (const x of [71, 61, 50, 39, 29, 18]) g.lineTo(x, x % 2 ? 78 : 90); hole(g, () => { disc(g, 39, 42, 6); disc(g, 61, 42, 6); }); },
+  };
+  const iconMap = (album, i) => paint(128, 128, (g) => { g.scale(1.28, 1.28); g.fillStyle = '#ffffff'; g.beginPath(); (ICONS[album.icon] ?? Object.values(ICONS)[i % 13])(g); g.fill(); });
+
   // El título, sin deformar la letra: se prueba en uno, dos o tres renglones, todos del mismo cuerpo, y gana el reparto que cabe más grande
   const headline = (g, text, x, y, w, h) => {
     const BASE = 200, LEAD = .96; g.font = `400 ${BASE}px "Dela Gothic One"`; g.textBaseline = 'alphabetic';
@@ -305,12 +332,12 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
   { const p = plate.attributes.position, uv = plate.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / CARD.w + .5, p.getY(i) / CARD.h + .5); }
   const sides = new THREE.ExtrudeGeometry(outline, { depth: CARD.thick, bevelEnabled: false, curveSegments: 8 });
   // El canto es luz de neón y da el resplandor alrededor de la carta; las tapas del volumen no se dibujan (las ponen el anverso y el reverso)
-  const edge = (glow) => new THREE.MeshBasicMaterial({ color: new THREE.Color(glow).lerp(new THREE.Color('#ffffff'), .25).multiplyScalar(2.2) }), none = new THREE.MeshBasicMaterial({ visible: false });
-  const glossy = (map, shine, rim, glow) => holo(new THREE.MeshPhysicalMaterial({ map, emissiveMap: map, metalness: 0, roughness: .5, clearcoat: .4, clearcoatRoughness: .2, envMapIntensity: .5, emissive: '#ffffff', emissiveIntensity: .62 }), shine, rim, glow);
+  const edge = (glow) => new THREE.MeshBasicMaterial({ color: new THREE.Color(glow).lerp(new THREE.Color('#ffffff'), .25).multiplyScalar(.9) }), none = new THREE.MeshBasicMaterial({ visible: false });
+  const glossy = (map, shine, rim, glow, icon, ground) => holo(new THREE.MeshPhysicalMaterial({ map, emissiveMap: map, metalness: 0, roughness: .5, clearcoat: .4, clearcoatRoughness: .2, envMapIntensity: .5, emissive: '#ffffff', emissiveIntensity: .62 }), shine, rim, glow, icon, ground);
   const reverse = glossy(paint(1024, 1430, (g, w, h) => {
     front(g, w, h, .09, .91);
     g.strokeStyle = '#0b0212'; g.lineWidth = 92; g.strokeRect(0, 0, w, h);
-  }), .3, 3.2);
+  }), .3, 12);
   const deck = new THREE.Group();
   deck.visible = false;
   float.add(deck);
@@ -322,7 +349,8 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     card.build = () => {
       const glow = colors(album, i).reduce((a, b) => (light(b) > light(a) ? b : a));   // la carta brilla con el más claro de sus dos colores
       card.map = cardFace(album, i);
-      const front = new THREE.Mesh(plate, glossy(card.map, i === items.length - 1 ? .34 : .16, 3.2, glow)), back = new THREE.Mesh(plate, reverse), rim = new THREE.Mesh(sides, [none, edge(glow)]);
+      const front = new THREE.Mesh(plate, glossy(card.map, i === items.length - 1 ? .34 : .16, 16, glow, iconMap(album, i), colors(album, i)[0])), back = new THREE.Mesh(plate, reverse), rim = new THREE.Mesh(sides, [none, edge(glow)]);
+      card.edge = rim.material[1]; card.tone = card.edge.color.clone();
       front.position.z = CARD.thick / 2; back.position.z = -CARD.thick / 2; back.rotation.y = Math.PI; rim.position.z = -CARD.thick / 2;
       card.mesh.add(front, back, rim);
     };
@@ -331,32 +359,14 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     return card;
   });
 
-  /* ---------- El final: el número 1 llega boca abajo, tiembla, gira cada vez más deprisa y se descubre con un estallido ---------- */
-  const SPIN = 2.5, BURST = 2.1;                          // vueltas que da y segundo en que estalla la luz
-  let finale = -1, burst = -1;                            // segundos desde que empieza y desde el estallido (-1: parado)
-  const rays = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: shared.uTime, uPower: { value: 0 } },
-    vertexShader: 'varying vec2 vP; void main() { vP = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec2 vP; uniform float uTime, uPower;
-      void main() {
-        float d = length(vP), a = atan(vP.y, vP.x);
-        float r = pow(.5 + .5 * sin(a * 9. + uTime * .35), 3.) + .7 * pow(.5 + .5 * sin(a * 14. - uTime * .5 + 1.), 5.);
-        vec3 c = mix(vec3(1., .75, .3), vec3(1., .3, .75), smoothstep(.1, .55, d + .12 * sin(a * 3.)));
-        gl_FragColor = vec4(c * r * uPower * exp(-d * 3.4) * smoothstep(1., .5, d), 1.);
-      }`,
-  }));
-  rays.position.z = -.9; rays.visible = false; scene.add(rays);
-  const SPARKS = 170, sparkAt = new Float32Array(SPARKS * 3), sparkTo = Array.from({ length: SPARKS }, (_, i) => {
-    const a = i * 2.39996, s = 1.2 + Math.random() * 3.4;
-    return [Math.cos(a) * s, Math.sin(a) * s, (Math.random() - .3) * 3, .6 + Math.random() * .8];
-  });
-  const dot = paint(64, 64, (g) => { const k = g.createRadialGradient(32, 32, 0, 32, 32, 32); k.addColorStop(0, '#fff'); k.addColorStop(.35, '#ffd0ec'); k.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = k; g.fillRect(0, 0, 64, 64); });
-  const sparks = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: dot, size: .11, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-  sparks.geometry.setAttribute('position', new THREE.BufferAttribute(sparkAt, 3));
-  sparks.frustumCulled = false; sparks.visible = false; scene.add(sparks);
+  /* ---------- El final: el número 1 llega boca abajo y a oscuras, y se da la vuelta una sola vez, despacio; de canto, su filo es una línea de luz ---------- */
+  const TURN = 2.6;                                       // segundos que tarda en darse la vuelta
+  let finale = -1;                                        // segundos desde que empieza (-1: parado)
+  const quint = (t) => (t < .5 ? 16 * t ** 5 : 1 - (2 - 2 * t) ** 5 / 2);
 
   /* ---------- Estado y gestos ---------- */
   let phase = 'sealed';                                   // sealed → rising → deck
+  let sweep = 9;                                          // segundos desde que la luz empezó a cruzar la carta
   let torn = 0, dir = 1, auto = false, mouth = 0, rise = 0, index = 0;
   let grab = null, dragX = 0, unit = 200;                 // unit: píxeles por unidad 3D
   const aim = { x: 0, y: 0 }, tilt = { x: 0, y: 0 };
@@ -366,8 +376,7 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     caption.hidden = false;                               // la carta ya lo muestra: este texto es para lectores de pantalla
     caption.textContent = `${a.rank}. ${a.title}, ${a.artist}`;
     stage.setAttribute('aria-label', last ? 'Favorite albums of 2026' : 'Next album');
-    finale = last ? (calm ? BURST : 0) : -1; burst = -1;
-    if (!last) shared.uFlash.value = .8;                  // un destello al salir cada carta
+    finale = last ? (calm ? TURN + 9 : 0) : -1; sweep = last || calm ? 9 : 0;
   };
   const go = (step) => {
     const next = clamp(index + step, 0, items.length - 1);
@@ -413,8 +422,47 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .5, .6, .9);
-  composer.addPass(bloom); composer.addPass(new OutputPass());
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .14, .5, 1);
+  composer.addPass(bloom);
+
+  // Destello de objetivo: los puntos más brillantes se alargan en estelas finas, una larga y otra corta en cruz (filtro de Kawase:
+  // cada pasada estira cuatro veces más que la anterior). Se calcula en pequeño, a 270 px de alto, y se suma a la imagen
+  class Glare extends Pass {
+    constructor() {
+      super(); this.needsSwap = false; this.cross = 0;    // cross: 0 domina la estela larga, 1 la que sigue el canto de la carta
+      const half = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+      this.bright = half(); this.a = half(); this.b = half();
+      const pass = (uniforms, fragmentShader, extra) => new FullScreenQuad(new THREE.ShaderMaterial({ uniforms, fragmentShader: `varying vec2 vUv; uniform sampler2D t; ${fragmentShader}`, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', depthTest: false, depthWrite: false, ...extra }));
+      this.pick = pass({ t: { value: null }, px: { value: new THREE.Vector2() } }, `uniform vec2 px;
+        void main() { vec3 c = vec3(0.);
+          for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) { vec3 s = min(texture2D(t, vUv + (vec2(x, y) - 1.5) * .25 * px).rgb, 12.); c += s * smoothstep(1.3, 2.6, max(s.r, max(s.g, s.b))); }
+          gl_FragColor = vec4(c / 16., 1.); }`);
+      this.pull = pass({ t: { value: null }, go: { value: new THREE.Vector2() }, fade: { value: 1 } }, `uniform vec2 go; uniform float fade;
+        void main() { vec3 c = vec3(0.); float w = 1.;
+          for (int k = 0; k < 4; k++) { vec2 p = vUv + go * float(k); if (p == clamp(p, 0., 1.)) c += texture2D(t, p).rgb * w; w *= fade; }
+          gl_FragColor = vec4(c, 1.); }`);
+      this.add = pass({ t: { value: null }, power: { value: 1 } }, 'uniform float power; void main() { gl_FragColor = vec4(texture2D(t, vUv).rgb * vec3(.92, .96, 1.08) * power, 1.); }', { blending: THREE.AdditiveBlending, transparent: true });
+    }
+    setSize(w, h) { this.h = 270; this.w = Math.round(270 * w / h); for (const t of [this.bright, this.a, this.b]) t.setSize(this.w, this.h); }
+    draw(quad, from, to, renderer) { quad.material.uniforms.t.value = from.texture; renderer.setRenderTarget(to); quad.render(renderer); }
+    render(renderer, _, image) {
+      const auto = renderer.autoClear; renderer.autoClear = false;
+      this.pick.material.uniforms.px.value.set(1 / this.w, 1 / this.h); this.draw(this.pick, image, this.bright, renderer);
+      const u = this.pull.material.uniforms;
+      for (const [angle, fade, steps, power] of [[-.09, .965, 4, .055 * (1 - this.cross * .8)], [Math.PI / 2 - .09, .93, 3, .036 + this.cross * .12]]) for (const side of [1, -1]) {
+        let from = this.bright, to = this.a;
+        for (let n = 0; n < steps; n++) {
+          const reach = 4 ** n;
+          u.go.value.set(Math.cos(angle) / this.w, Math.sin(angle) / this.h).multiplyScalar(reach * side); u.fade.value = fade ** reach;
+          this.draw(this.pull, from, to, renderer); from = to; to = to === this.a ? this.b : this.a;
+        }
+        this.add.material.uniforms.power.value = power; this.draw(this.add, from, image, renderer);
+      }
+      renderer.autoClear = auto;
+    }
+  }
+  const glare = new Glare();
+  composer.addPass(glare); composer.addPass(new OutputPass());
 
   const fit = () => {
     const w = innerWidth, h = stage.clientHeight || innerHeight;
@@ -433,8 +481,6 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     const dt = Math.min((now - last) / 1000, .05); last = now;
     if (!calm) time += dt;
     shared.uTime.value = time;
-    shared.uFlash.value = calm ? 0 : ease(shared.uFlash.value, 0, 2.6, dt);
-    bloom.strength = .5 + shared.uFlash.value * .25;
 
     // Rasgado
     if (auto && phase === 'sealed') {
@@ -472,35 +518,22 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
       c.mesh.rotation.set(0, c.x * .22, -c.x * .1); c.mesh.scale.setScalar(1);
       if (i === cards.length - 1) {                       // el número 1 espera boca abajo hasta su final
         if (finale < 0) c.mesh.rotation.y += Math.PI;
-        else if (burst < 0) {
-          const wait = smooth(finale, 0, .75), spin = clamp((finale - .75) / (BURST - .75), 0, 1) ** 2.4;
-          c.mesh.rotation.y += Math.PI + spin * SPIN * Math.PI * 2;
-          c.mesh.rotation.z += Math.sin(finale * 46) * .022 * wait * (1 - spin);
-          c.mesh.position.z += .2 * wait; c.mesh.scale.setScalar(1 - .1 * wait);
-        } else {
-          const land = Math.exp(-burst * 4.5);            // cae en su sitio con un rebote
-          c.mesh.position.z += .2 * land; c.mesh.scale.setScalar(1 + .13 * land * Math.cos(burst * 13));
+        else {
+          const t = quint(clamp((finale - .35) / TURN, 0, 1)), near = 1 - Math.exp(-finale * .9);
+          c.mesh.rotation.y += Math.PI * (1 + t);
+          c.mesh.position.z += lerp(-.55, .12, near);     // se acerca muy despacio mientras gira
         }
       }
       c.mesh.visible = k < 3 && !(k < 0 && c.x < -off + .1);
     });
 
-    // Final: la luz crece mientras gira y estalla al descubrirse; quedan los rayos y unas chispas que caen
-    if (finale >= 0) {
-      finale += dt;
-      if (burst < 0 && finale < BURST) shared.uFlash.value = 1.6 * smooth(finale, .5, BURST);
-      else if (burst < 0) { burst = 0; shared.uFlash.value = calm ? 0 : 2.4; }
-      else burst += dt;
-    }
-    rays.visible = finale >= 0;
-    rays.material.uniforms.uPower.value = burst < 0 ? .5 * smooth(finale, .5, BURST) : .75 + (calm ? 0 : 1.3 * Math.exp(-burst * 2.2));
-    sparks.visible = burst >= 0 && burst < 3.2 && !calm;
-    if (sparks.visible) {
-      const out = 1 - Math.exp(-burst * 2.6);
-      sparkTo.forEach(([x, y, z, w], i) => { sparkAt[i * 3] = x * out; sparkAt[i * 3 + 1] = y * out - .28 * w * burst * burst; sparkAt[i * 3 + 2] = z * out; });
-      sparks.geometry.attributes.position.needsUpdate = true;
-      sparks.material.opacity = 1 - smooth(burst, 1.4, 3.2);
-    }
+    // La luz: cruza cada carta al salir; en el final, primero se enciende el canto del número 1 y luego cruza la portada
+    if (finale >= 0) finale += dt;
+    const half = finale < 0 ? 0 : Math.exp(-((((finale - .35) / TURN - .5) * 7) ** 2));   // 1 cuando está de canto
+    shared.uFlash.value = calm ? 0 : half * 2; glare.cross = calm ? 0 : half;
+    cards.at(-1).edge?.color.copy(cards.at(-1).tone).multiplyScalar(1 + (calm ? 0 : half * 9));
+    if (finale > TURN * .72 && sweep > 8 && finale < TURN) sweep = 0;
+    sweep += dt; shared.uSweep.value = calm ? -1 : smooth(sweep, 0, finale < 0 ? 1.1 : 1.9) * 1.6 - .3;
 
     // Flotar: balanceo lento, y además se inclina hacia el puntero
     tilt.x = ease(tilt.x, aim.x, 5, dt); tilt.y = ease(tilt.y, aim.y, 5, dt);
