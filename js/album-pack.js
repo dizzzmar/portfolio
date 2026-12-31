@@ -17,7 +17,7 @@ const loadParts = () => Promise.all([
   import('three/addons/postprocessing/UnrealBloomPass.js'),
   import('three/addons/postprocessing/OutputPass.js'),
   fetch(main.dataset.items).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }),
-  document.fonts.load('600 100px "Funnel Display"', '2026'), document.fonts.load('400 60px "Funnel Sans"', 'A'),
+  document.fonts.load('600 100px "Funnel Display"', '2026'), document.fonts.load('400 100px "Climate Crisis"', 'Fave 2026'), document.fonts.load('400 60px "Funnel Sans"', 'A'),
 ]);
 
 if (clock) {
@@ -140,8 +140,8 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
   const W = 1.72, H = 2.95, HALF = W / 2, TALL = H / 2, CRIMP = .15, TEAR = TALL - .27, BULGE = .085;   // vertical, como un sobre de cromos; TEAR: altura por donde se rasga
   const jag = (x) => 0.012 * Math.sin(x * 31) + 0.009 * Math.sin(x * 73 + 1.3) + 0.006 * Math.sin(x * 157 + 0.4);   // el borde roto, igual en las dos mitades
 
-  // La ilustración: papeles de color recortados a mano, manchas de aerógrafo, brillos blancos y grano. La usan el sobre, las cartas y su reverso
-  const INK = { blue: '#2b5fe8', olive: '#a3b52f', brown: '#7a4513', red: '#ea3323', blush: '#fbe3e6', pink: '#ee5f9f' };
+  // Los dibujos de las cartas: papel recortado a mano, manchas de aerógrafo, brillos blancos y grano
+  const PINK = '#ee5f9f';
   const spray = (g, x, y, rx, ry, color, soft = 0) => {   // mancha de aerógrafo; soft: parte del radio que va a color pleno
     g.save(); g.translate(x, y); g.scale(rx, ry);
     const { r, g: gr, b } = new THREE.Color(color).convertLinearToSRGB(), rgb = [r, gr, b].map((v) => Math.round(v * 255)), k = g.createRadialGradient(0, 0, soft, 0, 0, 1);
@@ -160,36 +160,6 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     g.putImageData(d, 0, 0);
     return (to, w, h) => { to.save(); to.fillStyle = to.createPattern(c, 'repeat'); to.globalCompositeOperation = 'overlay'; to.fillRect(0, 0, w, h); to.restore(); };
   })();
-  // «Fave albums of 2026» en letras gordas recortadas, cada una con su inclinación: [texto, centro y altura del renglón (partes del ancho), tamaño, separación]
-  const TITLE = [['Fave', .49, -.315, .35], ['albums', .5, -.035, .238], ['of', .15, .19, .135], ['2026', .595, .255, .285]];
-  const lettering = (g, w, h, print) => {
-    const layer = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = c.getContext('2d'); t.lineJoin = 'round'; t.textBaseline = 'alphabetic'; return t; };
-    const each = (t, draw) => TITLE.forEach(([text, x, y, size], row) => {
-      t.font = `600 ${size * w}px "Funnel Display"`;
-      const gap = size * w * .045, wide = [...text].map((l) => t.measureText(l).width + gap);
-      let at = x * w - wide.reduce((a, b) => a + b) / 2;
-      [...text].forEach((letter, k) => {
-        t.save(); t.translate(at + wide[k] / 2, h / 2 + (y + Math.sin(row * 3 + k * 2.4) * .012) * w); t.rotate(Math.sin(row * 5 + k * 1.9) * .055);
-        draw(letter, -t.measureText(letter).width / 2, size * w * .35, size * w); t.restore();
-        at += wide[k];
-      });
-    });
-    const t = layer();
-    each(t, (l, x, y, s) => { t.fillStyle = t.strokeStyle = print || INK.red; t.lineWidth = s * .055; t.strokeText(l, x, y); t.fillText(l, x, y); });
-    if (!print) {
-      t.globalCompositeOperation = 'source-atop';         // el aerógrafo: rosa arriba a la izquierda y granate abajo a la derecha de cada letra
-      each(t, (l, x, y, s) => { spray(t, s * .16, s * .34, s * .34, s * .26, '#a80f26'); spray(t, -s * .14, -s * .22, s * .24, s * .2, '#ff7d9c'); });
-      const shine = layer();                              // el brillo: la letra menos ella misma desplazada, solo en su esquina de arriba
-      each(shine, (l, x, y, s) => { shine.fillStyle = '#ffffff'; shine.fillText(l, x, y); });
-      shine.globalCompositeOperation = 'destination-out';
-      each(shine, (l, x, y, s) => { shine.fillText(l, x + s * .04, y + s * .045); });
-      const spot = layer();
-      each(spot, (l, x, y, s) => { spot.fillStyle = '#ffffff'; spot.beginPath(); spot.arc(-s * .15, 'aevumso'.includes(l) ? -s * .1 : -s * .27, s * .17, 0, 7); spot.fill(); });
-      shine.globalCompositeOperation = 'destination-in'; shine.drawImage(spot.canvas, 0, 0);
-      g.save(); g.shadowColor = 'rgba(214,40,110,.75)'; g.shadowBlur = w * .035; g.shadowOffsetY = w * .014; g.drawImage(t.canvas, 0, 0); g.restore();
-      g.drawImage(shine.canvas, 0, 0);
-    } else g.drawImage(t.canvas, 0, 0);
-  };
   const fringe = (g, w, y, long, tips, seed) => {         // recorte que cuelga desde arriba, con mechones desiguales y más largo a los lados
     const wild = (k) => { const v = Math.sin(k * 12.9898 + seed) * 43758.5453; return v - Math.floor(v); };
     const wide = Array.from({ length: tips }, (_, k) => .45 + wild(k) * 1.3), sum = wide.reduce((a, b) => a + b);
@@ -204,39 +174,21 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     });
     g.lineTo(w + 9, -9); g.closePath();
   };
-  const blob = (g, w, h, print) => {                      // la mancha rosa pálido sobre la que va el título
-    const x = w / 2, y = h / 2, R = w * .47, T = w * .565;
-    g.beginPath(); g.moveTo(x - R, y - T * .1);
-    g.bezierCurveTo(x - R * 1.02, y - T * .75, x - R * .6, y - T * .98, x + R * .05, y - T);
-    g.bezierCurveTo(x + R * .7, y - T * 1.02, x + R * .96, y - T * .62, x + R * .98, y - T * .05);
-    g.bezierCurveTo(x + R * 1.03, y + T * .62, x + R * .72, y + T * .97, x + R * .02, y + T * .96);
-    g.bezierCurveTo(x - R * .68, y + T * .97, x - R * .98, y + T * .6, x - R, y - T * .1);
-    if (print) { g.fillStyle = print; g.fill(); return; }
-    g.save(); g.clip(); g.fillStyle = INK.pink; g.fillRect(0, 0, w, h);
-    spray(g, x - w * .02, y - w * .03, R * 1.12, T * 1.1, INK.blush, .5);
-    g.restore();
+  // El frente del sobre: un color liso y el título, con cada renglón estirado hasta llenar su franja. Lo usan el sobre y el reverso de las cartas
+  const LOOK = { font: '"Climate Crisis"', ground: '#2b5fe8', ink: '#fbe3e6', lines: ['Fave', 'albums', 'of', '2026'] };
+  const front = (g, w, h, top, bottom, ground = LOOK.ground, ink = LOOK.ink) => {   // top y bottom: dónde empieza y acaba el texto, en partes del alto
+    g.fillStyle = ground; g.fillRect(0, 0, w, h);
+    const { lines } = LOOK, gap = w * .035, side = w * .075, tall = ((bottom - top) * h - gap * (lines.length - 1)) / lines.length;
+    g.font = `400 300px ${LOOK.font}`; g.textBaseline = 'alphabetic'; g.fillStyle = ink;
+    lines.forEach((text, n) => {
+      const b = g.measureText(text), sx = (w - side * 2) / (b.actualBoundingBoxLeft + b.actualBoundingBoxRight), sy = tall / (b.actualBoundingBoxAscent + b.actualBoundingBoxDescent);
+      g.save(); g.translate(side, top * h + n * (tall + gap)); g.scale(sx, sy);
+      g.fillText(text, b.actualBoundingBoxLeft, b.actualBoundingBoxAscent); g.restore();
+    });
   };
-  const vinyl = (g, x, y, r) => {                         // un disco que asoma por detrás de la mancha
-    g.fillStyle = '#150a1c'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-    g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = r * .012;
-    for (let q = .5; q < .97; q += .09) { g.beginPath(); g.arc(x, y, r * q, 0, 7); g.stroke(); }
-    spray(g, x, y, r * .42, r * .42, INK.red, .75);
-    g.fillStyle = INK.blush; g.beginPath(); g.arc(x, y, r * .06, 0, 7); g.fill();
-    const a = (q, t) => [x + Math.cos(t) * r * q, y + Math.sin(t) * r * q];
-    gloss(g, r * .075, [...a(.82, .35), ...a(.82, 1.05), ...a(.89, .7)], a(.82, 1.27));
-  };
-  const scene2d = (g, w, h) => {
-    const cy = h / 2;
-    g.fillStyle = INK.blue; g.fillRect(0, 0, w, h);
-    vinyl(g, w * .69, cy + w * .5, w * .27);
-    g.save(); g.translate(w, h); g.rotate(Math.PI); g.fillStyle = INK.brown; fringe(g, w, h * .1, h * .07, 7, 4); g.fill(); g.restore();
-    blob(g, w, h);
-    g.fillStyle = INK.olive; fringe(g, w, cy - w * .6, h * .075, 8, 1.3); g.fill();
-    gloss(g, w * .02, [w * .075, cy + w * .2, w * .22, cy + w * .475, w * .09, cy + w * .4], [w * .285, cy + w * .51]);
-  };
-  const art = paint(1024, 1756, (g, w, h) => { scene2d(g, w, h); lettering(g, w, h); grain(g, w, h); });
+  const art = paint(1024, 1756, (g, w, h) => front(g, w, h, .125, .915));
   // Qué es metal y qué es tinta impresa: verde = aspereza, azul = metal
-  const print = paint(1024, 1756, (g, w, h) => { g.fillStyle = 'rgb(0,72,150)'; g.fillRect(0, 0, w, h); blob(g, w, h, 'rgb(0,120,60)'); lettering(g, w, h, 'rgb(0,90,20)'); });
+  const print = paint(1024, 1756, (g, w, h) => front(g, w, h, .125, .915, 'rgb(0,72,165)', 'rgb(0,110,20)'));
   print.colorSpace = THREE.NoColorSpace;
 
   // Relieve: arrugas de papel metalizado y, en los dos cierres, las estrías verticales
@@ -388,7 +340,7 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     g.beginPath(); g.roundRect(M, M, w - M * 2, h - M * 2, 30); g.clip();
     g.fillStyle = ground; g.fillRect(0, 0, w, h);
     g.fillStyle = cut; fringe(g, w, end + 45, 75, 9, i * 1.7); g.fill();   // asoma por debajo de la portada, como un flequillo
-    spray(g, w - 150, h - 120, 330, 250, INK.pink, .1);
+    spray(g, w - 150, h - 120, 330, 250, PINK, .1);
     grain(g, w, h);
     g.restore();
     g.strokeStyle = 'rgba(11,2,18,.55)'; g.lineWidth = 5; g.beginPath(); g.roundRect(M, M, w - M * 2, h - M * 2, 30); g.stroke();
@@ -438,7 +390,7 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
   const edge = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffa6da').multiplyScalar(2.6) }), none = new THREE.MeshBasicMaterial({ visible: false });
   const glossy = (map, shine, rim) => holo(new THREE.MeshPhysicalMaterial({ map, emissiveMap: map, metalness: 0, roughness: .5, clearcoat: .4, clearcoatRoughness: .2, envMapIntensity: .5, emissive: '#ffffff', emissiveIntensity: .52 }), shine, rim);
   const reverse = glossy(paint(1024, 1430, (g, w, h) => {
-    scene2d(g, w, h); lettering(g, w, h); grain(g, w, h);
+    front(g, w, h, .09, .91);
     g.strokeStyle = '#0b0212'; g.lineWidth = 92; g.strokeRect(0, 0, w, h);
   }), .3, 3.2);
   const deck = new THREE.Group();

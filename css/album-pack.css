@@ -1,6 +1,8 @@
 /* SOBRE «2026» (/archive/favorite-albums-of-2026/, js/album-pack.js) · cuando la cuenta atrás llega a cero.
    Referencia: el disco de Kirby Air Ride de recent.design: negro puro, un objeto que flota inclinado y un brillo rosa y violeta que lo recorre.
    El sobre y las cartas se dibujan en 3D en el lienzo; aquí van el escenario y la lista sin 3D. */
+/* La letra del sobre (OFL, ver assets/fonts/README.txt); solo se descarga en esta página */
+@font-face { font-family: "Climate Crisis"; src: url("/assets/fonts/climate-crisis-latin.woff2") format("woff2"); font-display: block; }
 :root { --bg: #000; }
 
 .album-pack { position: relative; overflow: hidden; }
