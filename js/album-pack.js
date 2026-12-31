@@ -140,45 +140,82 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
   const W = 1.72, H = 2.95, HALF = W / 2, TALL = H / 2, CRIMP = .15, TEAR = TALL - .27, BULGE = .085;   // vertical, como un sobre de cromos; TEAR: altura por donde se rasga
   const jag = (x) => 0.012 * Math.sin(x * 31) + 0.009 * Math.sin(x * 73 + 1.3) + 0.006 * Math.sin(x * 157 + 0.4);   // el borde roto, igual en las dos mitades
 
-  // La ilustración: rayos y un disco holográfico con «2026» encima. La usan el sobre y el reverso de las cartas
-  const PINKS = ['#ffe3f2', '#ff7cc0', '#f23d9f', '#a11cff', '#5b4bff'];
-  const digits = (g, w, h, width, print) => {
-    g.save();
-    g.font = '600 400px "Funnel Display"'; g.textBaseline = 'alphabetic'; g.letterSpacing = '-14px'; g.lineJoin = 'round';
-    const m = g.measureText('2026'), k = (w * width) / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight);
-    g.translate(w / 2, h / 2); g.scale(k, k);
+  // La ilustración: papeles de color recortados a mano, manchas de aerógrafo, brillos blancos y grano. La usan el sobre, las cartas y su reverso
+  const INK = { blue: '#2b5fe8', olive: '#a3b52f', brown: '#7a4513', red: '#ea3323', blush: '#fbe3e6', pink: '#ee5f9f' };
+  const spray = (g, x, y, rx, ry, color, soft = 0) => {   // mancha de aerógrafo; soft: parte del radio que va a color pleno
+    g.save(); g.translate(x, y); g.scale(rx, ry);
+    const { r, g: gr, b } = new THREE.Color(color).convertLinearToSRGB(), rgb = [r, gr, b].map((v) => Math.round(v * 255)), k = g.createRadialGradient(0, 0, soft, 0, 0, 1);
+    [1, .85, .5, .15, 0].forEach((a, n) => k.addColorStop(n / 4, `rgba(${rgb},${a})`));
+    g.fillStyle = k; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore();
+  };
+  const gloss = (g, size, ...points) => {                 // pincelada blanca gruesa: [x, y, x, y, curva x, curva y]; con dos números, un punto
+    g.save(); g.strokeStyle = g.fillStyle = '#ffffff'; g.lineCap = 'round'; g.lineWidth = size;
+    for (const [x0, y0, x1, y1, x, y] of points) { g.beginPath(); if (x1 === undefined) { g.arc(x0, y0, size * .55, 0, 7); g.fill(); } else { g.moveTo(x0, y0); g.quadraticCurveTo(x, y, x1, y1); g.stroke(); } }
+    g.restore();
+  };
+  const grain = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'), d = g.createImageData(256, 256);
+    for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() * 255; d.data[i + 3] = 26; }
+    g.putImageData(d, 0, 0);
+    return (to, w, h) => { to.save(); to.fillStyle = to.createPattern(c, 'repeat'); to.globalCompositeOperation = 'overlay'; to.fillRect(0, 0, w, h); to.restore(); };
+  })();
+  const digits = (g, w, h, width, print) => {             // «2026» en rojo, sombreado por dentro como con aerógrafo
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const t = c.getContext('2d');
+    t.font = '600 400px "Funnel Display"'; t.textBaseline = 'alphabetic'; t.letterSpacing = '-6px'; t.lineJoin = 'round';
+    const m = t.measureText('2026'), k = (w * width) / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight);
+    t.translate(w / 2, h / 2); t.scale(k, k * 1.18);
     const at = ['2026', (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2];
-    const line = (color, size) => { g.strokeStyle = color; g.lineWidth = size; g.strokeText(...at); };
-    if (print) line(print, 74);
-    else { line('#ff5fb0', 100); line('#0b0212', 74); }
-    g.fillStyle = print || '#ffffff'; g.fillText(...at);
+    t.fillStyle = t.strokeStyle = print || INK.red; t.lineWidth = 26; t.strokeText(...at); t.fillText(...at);
+    if (!print) {
+      t.globalCompositeOperation = 'source-atop';
+      const shade = t.createLinearGradient(0, -170, 0, 170); shade.addColorStop(.55, 'rgba(255,120,150,0)'); shade.addColorStop(1, 'rgba(255,110,160,.6)');
+      t.fillStyle = shade; t.fillRect(-600, -300, 1200, 600);
+      t.globalCompositeOperation = 'source-over';
+      const q = at[1]; gloss(t, 17, [q + 46, -84, q + 98, -130, q + 56, -122], [q + 286, -40, q + 322, -118, q + 290, -96], [q + 516, -84, q + 568, -130, q + 526, -122], [q + 752, -10, q + 806, -108, q + 758, -70]);
+    }
+    g.drawImage(c, 0, 0);
+  };
+  const fringe = (g, w, y, long, tips, seed) => {         // recorte que cuelga desde arriba, con mechones desiguales y más largo a los lados
+    const wild = (k) => { const v = Math.sin(k * 12.9898 + seed) * 43758.5453; return v - Math.floor(v); };
+    const wide = Array.from({ length: tips }, (_, k) => .45 + wild(k) * 1.3), sum = wide.reduce((a, b) => a + b);
+    const droop = (x) => Math.pow(Math.abs(x / w * 2 - 1), 3) * long;
+    let x = -9;
+    g.beginPath(); g.moveTo(-9, -9); g.lineTo(-9, y + long * 1.5);
+    wide.forEach((v, k) => {                              // cada mechón: sube de golpe y baja en curva hasta una punta
+      const to = k === tips - 1 ? w + 9 : x + v / sum * w, d = to - x, up = y - long * (.1 + .5 * wild(k + 20)) + droop(x + d / 2) * .5;
+      g.quadraticCurveTo(x + d * .08, up + long * .3, x + d * (.2 + .25 * wild(k + 40)), up);
+      g.quadraticCurveTo(x + d * .85, up + long * .1, to, y + long * (.15 + 1.0 * wild(k + 60)) + droop(to));
+      x = to;
+    });
+    g.lineTo(w + 9, -9); g.closePath();
+  };
+  const blob = (g, w, h, print) => {                      // la mancha rosa pálido sobre la que va el año
+    const R = w * .455, y = h / 2;
+    g.beginPath(); g.moveTo(w / 2 - R, y - R * .06);
+    g.bezierCurveTo(w / 2 - R * .98, y - R * .62, w / 2 - R * .4, y - R * .8, w / 2 + R * .08, y - R * .76);
+    g.bezierCurveTo(w / 2 + R * .62, y - R * .74, w / 2 + R * 1.02, y - R * .44, w / 2 + R, y + R * .08);
+    g.bezierCurveTo(w / 2 + R * .97, y + R * .6, w / 2 + R * .42, y + R * .74, w / 2 - R * .12, y + R * .77);
+    g.bezierCurveTo(w / 2 - R * .66, y + R * .8, w / 2 - R * 1.02, y + R * .5, w / 2 - R, y - R * .06);
+    if (print) { g.fillStyle = print; g.fill(); return; }
+    g.save(); g.clip(); g.fillStyle = INK.pink; g.fillRect(0, 0, w, h);
+    spray(g, w * .47, y - w * .03, R * 1.12, R * .92, INK.blush, .42);
+    spray(g, w * .8, y + w * .2, w * .17, w * .13, INK.pink, .15);
     g.restore();
   };
   const scene2d = (g, w, h) => {
-    const cx = w / 2, cy = h / 2, far = Math.hypot(w, h);
-    const bg = g.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#ff7cc0'); bg.addColorStop(.45, '#c81f8f'); bg.addColorStop(.75, '#3a0f7a'); bg.addColorStop(1, '#0b0212');
-    g.fillStyle = bg; g.fillRect(0, 0, w, h);
-    g.globalAlpha = .34;
-    for (let i = 0; i < 18; i++) {                        // rayos
-      const a = i / 18 * Math.PI * 2;
-      g.fillStyle = i % 3 ? '#ffd3ea' : '#7a35ff';
-      g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, far, a, a + Math.PI / 18); g.fill();
-    }
-    g.globalAlpha = 1;
-    const R = w * .43;                                    // el disco: sectores que cambian de color, surcos y el agujero
-    for (let i = 0; i < 180; i++) {
-      const a = i / 180 * Math.PI * 2, p = (.5 + .5 * Math.sin(a * 2 + .6)) * (PINKS.length - 1), n = Math.floor(p);
-      g.fillStyle = `#${new THREE.Color(PINKS[n]).lerp(new THREE.Color(PINKS[Math.min(n + 1, PINKS.length - 1)]), p - n).getHexString()}`;
-      g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R, a, a + .045); g.fill();
-    }
-    g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = w * .002;
-    for (let q = .3; q < 1; q += .06) { g.beginPath(); g.arc(cx, cy, R * q, 0, 7); g.stroke(); }
-    g.strokeStyle = '#ffffff'; g.lineWidth = w * .008; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
+    const cy = h / 2;
+    g.fillStyle = INK.blue; g.fillRect(0, 0, w, h);
+    g.save(); g.translate(w, h); g.rotate(Math.PI); g.fillStyle = INK.brown; fringe(g, w, h * .16, h * .085, 7, 4); g.fill(); g.restore();
+    blob(g, w, h);
+    g.fillStyle = INK.olive; fringe(g, w, h * .25, h * .1, 8, 1.3); g.fill();
+    spray(g, w * .2, h * .77, w * .1, w * .085, INK.red, .55); gloss(g, w * .02, [w * .2, h * .77 - w * .045, w * .245, h * .77 - w * .015, w * .238, h * .77 - w * .045]);
+    gloss(g, w * .022, [w * .1, cy + w * .13, w * .25, cy + w * .285, w * .13, cy + w * .25], [w * .315, cy + w * .3], [w * .72, h * .06, w * .9, h * .13, w * .87, h * .07]);
   };
-  const art = paint(1024, 1756, (g, w, h) => { scene2d(g, w, h); digits(g, w, h, .8); });
+  const art = paint(1024, 1756, (g, w, h) => { scene2d(g, w, h); digits(g, w, h, .8); grain(g, w, h); });
   // Qué es metal y qué es tinta impresa: verde = aspereza, azul = metal
-  const print = paint(1024, 1756, (g, w, h) => { g.fillStyle = 'rgb(0,72,225)'; g.fillRect(0, 0, w, h); digits(g, w, h, .8, 'rgb(0,140,40)'); });
+  const print = paint(1024, 1756, (g, w, h) => { g.fillStyle = 'rgb(0,72,150)'; g.fillRect(0, 0, w, h); blob(g, w, h, 'rgb(0,120,60)'); digits(g, w, h, .8, 'rgb(0,90,20)'); });
   print.colorSpace = THREE.NoColorSpace;
 
   // Relieve: arrugas de papel metalizado y, en los dos cierres, las estrías verticales
@@ -211,7 +248,7 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     return t;
   })();
 
-  const foil = holo(new THREE.MeshPhysicalMaterial({ map: art, normalMap: relief, normalScale: new THREE.Vector2(.5, .5), metalness: 1, metalnessMap: print, roughness: 1, roughnessMap: print, emissive: '#ffffff', emissiveMap: art, emissiveIntensity: .4, iridescence: .6, iridescenceIOR: 1.5, side: THREE.DoubleSide }), .38);
+  const foil = holo(new THREE.MeshPhysicalMaterial({ map: art, normalMap: relief, normalScale: new THREE.Vector2(.5, .5), metalness: 1, metalnessMap: print, roughness: 1, roughnessMap: print, emissive: '#ffffff', emissiveMap: art, emissiveIntensity: .55, iridescence: .6, iridescenceIOR: 1.5, side: THREE.DoubleSide }), .26);
   const lining = new THREE.MeshPhysicalMaterial({ color: '#d9c4e6', normalMap: relief, metalness: .9, roughness: .35, side: THREE.DoubleSide });
 
   // Cada mitad es una lámina: «grid» guarda la posición plana (x, y) y shape() la dobla según lo rasgado
@@ -300,31 +337,38 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
   const chamfer = (g, x, y, w, h, c) => {                 // rectángulo con dos esquinas cortadas (arriba a la derecha y abajo a la izquierda)
     g.beginPath(); g.moveTo(x, y); g.lineTo(x + w - c, y); g.lineTo(x + w, y + c); g.lineTo(x + w, y + h); g.lineTo(x + c, y + h); g.lineTo(x, y + h - c); g.closePath();
   };
+  // Papeles de la carta [fondo, recorte]: los del color que más pesa en la portada. Todos aguantan texto blanco encima
+  const PAPERS = [['#d02c1e', '#63380f'], ['#63380f', '#a8481a'], ['#5f6a17', '#63380f'], ['#17665f', '#2453cf'], ['#2453cf', '#5f6a17'], ['#6a35c9', '#2453cf'], ['#b92c74', '#6a35c9']];
+  const HUE = [2, 28, 75, 170, 222, 268, 328];            // tono de cada pareja
+  const papers = (cover) => {
+    const c = document.createElement('canvas'); c.width = c.height = 16;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(cover, 0, 0, 16, 16);
+    const d = g.getImageData(0, 0, 16, 16).data, votes = HUE.map(() => 0), hsl = {}, color = new THREE.Color();
+    for (let k = 0; k < d.length; k += 4) {
+      color.setRGB(d[k] / 255, d[k + 1] / 255, d[k + 2] / 255, THREE.SRGBColorSpace).getHSL(hsl, THREE.SRGBColorSpace);
+      const far = HUE.map((t) => { const q = Math.abs(t - hsl.h * 360); return Math.min(q, 360 - q); });
+      votes[far.indexOf(Math.min(...far))] += hsl.s * (1 - Math.abs(hsl.l * 2 - 1));
+    }
+    const top = Math.max(...votes);
+    return PAPERS[top < 12 ? 4 : votes.indexOf(top)];     // en blanco y negro, azul
+  };
   const cardFace = (album, i) => paint(1024, 1430, (g, w, h) => {
     const M = 30, P = 74, S = w - P * 2, end = P + S;     // M: marco; P: margen de la portada; S: lado de la portada
     const metal = g.createLinearGradient(0, 0, w, h);
     METAL[album.rank === 1 ? 'gold' : album.rank < 4 ? 'prism' : 'silver'].forEach((c, k, all) => metal.addColorStop(k / (all.length - 1), c));
-    // La portada, sola en su lienzo: se usa grande en su ventana y, muy desenfocada, como fondo de toda la carta
+    // La portada, sola en su lienzo: va en su ventana y decide de qué papeles es la carta
     const cover = document.createElement('canvas'); cover.width = cover.height = 768;
     const k = cover.getContext('2d');
     if (album.image) k.drawImage(album.image, 0, 0, 768, 768); else placeholder(k, i, 0, 0, 768);
-    const blur = document.createElement('canvas'); blur.width = blur.height = 5;
-    const b = blur.getContext('2d'); b.imageSmoothingQuality = 'high'; b.drawImage(cover, 0, 0, 5, 5);
+    const [ground, cut] = papers(cover);
 
     g.fillStyle = metal; g.fillRect(0, 0, w, h);
     g.save();
     g.beginPath(); g.roundRect(M, M, w - M * 2, h - M * 2, 30); g.clip();
-    g.imageSmoothingQuality = 'high'; g.drawImage(blur, -w * .2, -h * .1, w * 1.4, h * 1.2);
-    g.globalCompositeOperation = 'overlay'; g.fillStyle = '#ff5fb0'; g.globalAlpha = .3; g.fillRect(0, 0, w, h);
-    g.globalCompositeOperation = 'source-over'; g.globalAlpha = .13; g.fillStyle = '#ffffff';
-    for (let n = 0; n < 20; n++) {                         // rayos que salen de la portada
-      const a = n / 20 * Math.PI * 2 + .1;
-      g.beginPath(); g.moveTo(w / 2, end - 120); g.arc(w / 2, end - 120, h, a, a + Math.PI / 24); g.fill();
-    }
-    g.globalAlpha = 1;
-    const dark = g.createLinearGradient(0, end - 260, 0, h);
-    dark.addColorStop(0, 'rgba(11,2,18,.1)'); dark.addColorStop(.42, 'rgba(11,2,18,.58)'); dark.addColorStop(1, 'rgba(11,2,18,.74)');
-    g.fillStyle = dark; g.fillRect(0, 0, w, h);
+    g.fillStyle = ground; g.fillRect(0, 0, w, h);
+    g.fillStyle = cut; fringe(g, w, end + 45, 75, 9, i * 1.7); g.fill();   // asoma por debajo de la portada, como un flequillo
+    spray(g, w - 150, h - 120, 330, 250, INK.pink, .1);
+    grain(g, w, h);
     g.restore();
     g.strokeStyle = 'rgba(11,2,18,.55)'; g.lineWidth = 5; g.beginPath(); g.roundRect(M, M, w - M * 2, h - M * 2, 30); g.stroke();
 
@@ -333,6 +377,8 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     g.fillStyle = metal; chamfer(g, P - 12, P - 12, S + 24, S + 24, 66); g.fill();
     g.save(); chamfer(g, P, P, S, S, 60); g.clip(); g.drawImage(cover, P, P, S, S); g.restore();
     g.strokeStyle = 'rgba(11,2,18,.6)'; g.lineWidth = 4; chamfer(g, P, P, S, S, 60); g.stroke();
+
+    gloss(g, 15, [P + 26, P + 150, P + 128, P + 26, P + 30, P + 40], [P + 172, P + 22]);   // brillo de pegatina en la esquina
 
     // Tres niveles: el título manda (grande, seminegrita), el artista acompaña y el pie de la carta (puesto y rareza) queda en voz baja.
     // Un título largo pasa a dos líneas; todo el bloque ocupa siempre el hueco entre la portada y la línea del pie.
@@ -349,7 +395,7 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
       g.fillText(fitText(g, first, font, 84, 60, S), P - 4, y);
       if (words.length) g.fillText(fitText(g, words.join(' '), font, 84, 72, S), P - 4, y += 86);
     }
-    g.letterSpacing = '0px'; g.fillStyle = album.rank === 1 ? '#ffd98a' : '#ffc4e2';
+    g.letterSpacing = '0px'; g.fillStyle = album.rank === 1 ? '#ffe08a' : '#ffdcea';
     g.fillText(fitText(g, album.artist, '400 $px "Funnel Sans"', 58, 42, S), P, y + 84);
 
     g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(P, h - M - 104, S, 2);
@@ -371,7 +417,7 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
   const edge = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffa6da').multiplyScalar(2.6) }), none = new THREE.MeshBasicMaterial({ visible: false });
   const glossy = (map, shine, rim) => holo(new THREE.MeshPhysicalMaterial({ map, emissiveMap: map, metalness: 0, roughness: .5, clearcoat: .4, clearcoatRoughness: .2, envMapIntensity: .5, emissive: '#ffffff', emissiveIntensity: .52 }), shine, rim);
   const reverse = glossy(paint(1024, 1430, (g, w, h) => {
-    scene2d(g, w, h); digits(g, w, h, .7);
+    scene2d(g, w, h); digits(g, w, h, .7); grain(g, w, h);
     g.strokeStyle = '#0b0212'; g.lineWidth = 92; g.strokeRect(0, 0, w, h);
   }), .3, 3.2);
   const deck = new THREE.Group();
