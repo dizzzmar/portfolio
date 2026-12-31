@@ -2,4 +2,4 @@ Funnel Display y Funnel Sans (variables, latin). Licencia SIL Open Font License 
 Origen: Google Fonts (fonts.google.com/specimen/Funnel+Display y /Funnel+Sans), archivos latinos de Fontsource. Alojadas aquí para no pedir nada a terceros al cargar la web.
 Display: solo títulos grandes. Sans: todo lo que se lee.
 
-Climate Crisis (latin). Licencia SIL Open Font License 1.1, © 2020 The Climate Crisis Project Authors (github.com/dancoull/ClimateCrisis). Archivo latino de Fontsource. Solo en el sobre de /archive/favorite-albums-of-2026/.
+Jacquarda Bastarda 9 (latin). Licencia SIL Open Font License 1.1. Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jacquarda-bastarda). Archivo latino de Fontsource. Solo en el sobre de /archive/favorite-albums-of-2026/.

@@ -17,7 +17,7 @@ const loadParts = () => Promise.all([
   import('three/addons/postprocessing/UnrealBloomPass.js'),
   import('three/addons/postprocessing/OutputPass.js'),
   fetch(main.dataset.items).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }),
-  document.fonts.load('600 100px "Funnel Display"', '2026'), document.fonts.load('400 100px "Climate Crisis"', 'Fave 2026'), document.fonts.load('400 60px "Funnel Sans"', 'A'),
+  document.fonts.load('600 100px "Funnel Display"', '2026'), document.fonts.load('400 100px "Jacquarda Bastarda 9"', 'Fave 2026'), document.fonts.load('400 60px "Funnel Sans"', 'A'),
 ]);
 
 if (clock) {
@@ -175,7 +175,7 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     g.lineTo(w + 9, -9); g.closePath();
   };
   // El frente del sobre: un color liso y el título, con cada renglón estirado hasta llenar su franja. Lo usan el sobre y el reverso de las cartas
-  const LOOK = { font: '"Climate Crisis"', ground: '#2b5fe8', ink: '#fbe3e6', lines: ['Fave', 'albums', 'of', '2026'] };
+  const LOOK = { font: '"Jacquarda Bastarda 9"', ground: '#0f5a3c', ink: '#ffb8dc', lines: ['Fave', 'albums', 'of 2026'] };
   const front = (g, w, h, top, bottom, ground = LOOK.ground, ink = LOOK.ink) => {   // top y bottom: dónde empieza y acaba el texto, en partes del alto
     g.fillStyle = ground; g.fillRect(0, 0, w, h);
     const { lines } = LOOK, gap = w * .035, side = w * .075, tall = ((bottom - top) * h - gap * (lines.length - 1)) / lines.length;
