@@ -1,0 +1,23 @@
+/* SOBRE «2026» (/archive/favorite-albums-of-2026/, js/album-pack.js) · cuando la cuenta atrás llega a cero.
+   Referencia: el disco de Kirby Air Ride de recent.design: negro puro, un objeto que flota inclinado y un brillo rosa y violeta que lo recorre.
+   El sobre y las cartas se dibujan en 3D en el lienzo; aquí van el escenario y la lista sin 3D. */
+:root { --bg: #000; }
+
+.album-pack { position: relative; overflow: hidden; }
+.album-pack .countdown { grid-area: 1 / 1; transition: opacity .6s var(--ease-out); }
+.album-pack.is-open .countdown { opacity: 0; visibility: hidden; transition: opacity .6s var(--ease-out), visibility 0s .6s; }
+
+/* El escenario es un botón de verdad: se rasga y se pasa arrastrando, con un clic o con el teclado */
+.pack-stage { position: fixed; inset: 0; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; touch-action: none; cursor: grab; opacity: 0; transition: opacity 1s var(--ease-out); -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+.pack-stage[hidden] { display: none; }
+.pack-stage.is-in { opacity: 1; }
+.pack-stage:active { cursor: grabbing; }
+.pack-stage:focus-visible { outline-offset: -6px; }
+.pack-stage canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
+
+/* Sin WebGL: la misma lista, en texto */
+.pack-list { grid-area: 1 / 1; list-style: none; display: grid; gap: 20px; padding: 40px 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pack-stage { transition: opacity .2s linear; }
+}
