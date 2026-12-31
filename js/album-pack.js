@@ -379,13 +379,18 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
   float.add(deck);
   const loader = new THREE.ImageLoader();
   const cards = items.map((album, i) => {
-    const map = cardFace(album, i), last = i === items.length - 1;
-    if (album.src) loader.load(new URL(album.src, new URL(main.dataset.items, location.href)).href, (image) => { album.image = image; map.redraw(); });
-    const front = new THREE.Mesh(plate, glossy(map, last ? .5 : .28, 3.2)), back = new THREE.Mesh(plate, reverse), rim = new THREE.Mesh(sides, [none, edge]);
-    front.position.z = CARD.thick / 2; back.position.z = -CARD.thick / 2; back.rotation.y = Math.PI; rim.position.z = -CARD.thick / 2;
-    const mesh = new THREE.Group(); mesh.add(front, back, rim);
-    mesh.visible = false; deck.add(mesh);
-    return { mesh, x: 0, z: 0 };
+    const card = { mesh: new THREE.Group(), x: 0, z: 0, map: null };
+    if (album.src) loader.load(new URL(album.src, new URL(main.dataset.items, location.href)).href, (image) => { album.image = image; card.map?.redraw(); });
+    // Cada carta se dibuja cuando le va a tocar (unas pocas por delante), para no gastar memoria ni frenar la apertura
+    card.build = () => {
+      card.map = cardFace(album, i);
+      const front = new THREE.Mesh(plate, glossy(card.map, i === items.length - 1 ? .5 : .28, 3.2)), back = new THREE.Mesh(plate, reverse), rim = new THREE.Mesh(sides, [none, edge]);
+      front.position.z = CARD.thick / 2; back.position.z = -CARD.thick / 2; back.rotation.y = Math.PI; rim.position.z = -CARD.thick / 2;
+      card.mesh.add(front, back, rim);
+    };
+    card.mesh.visible = false; deck.add(card.mesh);
+    if (i < 4) card.build();
+    return card;
   });
 
   /* ---------- El final: el número 1 llega boca abajo, tiembla, gira cada vez más deprisa y se descubre con un estallido ---------- */
@@ -518,7 +523,9 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
 
     // Taco: la actual en el centro, dos detrás y las ya vistas fuera, a la izquierda
     if (deck.visible) cards.forEach((c, i) => {
-      const k = i - index, off = innerWidth / unit / 2 + 1.6;
+      const k = i - index;
+      if (k < 4 && !c.map) c.build();
+      const off = innerWidth / unit / 2 + 1.6;
       const tx = k < 0 ? -off : k === 0 ? (dragX < 0 || index > 0 ? dragX : dragX * .25) : 0;
       const held = k === 0 && grab && dragged;
       c.x = held ? tx : ease(c.x, tx, 9, dt);
