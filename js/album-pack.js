@@ -61,7 +61,7 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
   const float = new THREE.Group();      // lo que flota: el sobre y el taco giran juntos
   scene.add(float);
 
-  const CARD = { w: 1.5, h: 2.095, r: .07, thick: .014, text: .315 };   // proporción de una carta coleccionable (63 × 88); text: altura a la que acaba la portada
+  const CARD = { w: 1.5, h: 2.095, r: .07, thick: .014, text: .33 };   // proporción de una carta coleccionable (63 × 88); text: altura a la que acaba la portada
 
   /* ---------- Luz y material ---------- */
   // Los reflejos: paneles de neón alrededor de un vacío negro (blanco arriba a la izquierda, rosa a la derecha, violeta y azul abajo)
@@ -88,11 +88,19 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
       const n = (v) => v.toFixed(4);
       s.defines = { ...s.defines, CARD_W: n(CARD.w), CARD_H: n(CARD.h), CARD_R: n(CARD.r), TEXT_TOP: n(CARD.text) };
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uTime, uFlash, uHolo, uRim;')
+        .replace('#include <common>', `#include <common>
+          uniform float uTime, uFlash, uHolo, uRim;
+          vec3 orbs(vec2 p, float ph) {                                             // lunares de papel holográfico que se encienden y se apagan según el ángulo
+            vec2 c = floor(p), r = fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453);
+            float R = .05 + .3 * r.x * r.x, d = length(fract(p) - .5 - (r - .5) * .4);
+            float on = pow(.5 + .5 * cos(6.2832 * (r.y * 3. + ph * 1.5)), 5.);
+            return mix(vec3(.45, .4, 1.), vec3(1., .5, .85), fract(r.x * 7.)) * smoothstep(R, R - .035, d) * (.45 + .55 * smoothstep(R * .4, R, d)) * on;
+          }`)
         .replace('#include <opaque_fragment>', `
           vec3 hv = normalize(vViewPosition);
-          float zone = 1.;                                                          // en las cartas brillan la portada y el marco; la parte del texto, apenas
-          if (uRim > 0. && vMapUv.y < TEXT_TOP && vMapUv.y > .05 && abs(vMapUv.x - .5) < .45) zone = .18;
+          float zone = 1.;                                                          // en las cartas, el brillo baja a la mitad fuera de la portada
+          bool art = vMapUv.y > TEXT_TOP && vMapUv.y < .95 && abs(vMapUv.x - .5) < .43;
+          if (uRim > 0. && !art) zone = .5;
           float ph = vMapUv.x * .9 + vMapUv.y * .55 + normal.x * 1.3 + normal.y * .8 - hv.x * 1.2 + uTime * .05;
           float band = pow(.5 + .5 * cos(6.2832 * ph), 5.) + .5 * pow(.5 + .5 * cos(6.2832 * (ph * 2.3 + .3)), 9.);
           float hue = .5 + .5 * cos(6.2832 * ph * .8);
@@ -101,6 +109,9 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
           float inked = smoothstep(.0, .25, dot(diffuseColor.rgb, vec3(.33)));      // la tinta negra no brilla
           outgoingLight += tint * band * uHolo * mix(.12, 1., inked) * zone * (1. + uFlash * .7);
           if (uRim > 0.) {
+            vec2 op = vMapUv * vec2(CARD_W, CARD_H);
+            outgoingLight += (orbs(op * 7., ph) + orbs(op * 13. + 4., ph + .3) * .8) * (1. + uFlash)
+              * (art ? .1 : .6 * (1. - .85 * smoothstep(.03, .07, vMapUv.y) * smoothstep(.36, .32, vMapUv.y) * smoothstep(.98, .9, vMapUv.x)));   // casi nada detrás del texto
             vec2 q = abs(vMapUv - .5) * vec2(CARD_W, CARD_H) - vec2(CARD_W, CARD_H) * .5 + CARD_R;
             float inside = -(length(max(q, 0.)) + min(max(q.x, q.y), 0.) - CARD_R);
             float line = 1. - smoothstep(.0, .016, inside);
@@ -252,8 +263,7 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
   };
 
   /* ---------- Las cartas ---------- */
-  // Dos tintas para la portada provisional y, después, el color del cuerpo de la carta
-  const HUES = [['#ff5fb0', '#2a0a3d', '#ffc4e2'], ['#5b4bff', '#ffd3ea', '#c9c6ff'], ['#16071f', '#ff5fb0', '#e3d3f0'], ['#ffd3ea', '#7a35ff', '#dcc6ff'], ['#a11cff', '#0b0410', '#f0c2ff']];
+  const HUES = [['#ff5fb0', '#2a0a3d'], ['#5b4bff', '#ffd3ea'], ['#16071f', '#ff5fb0'], ['#ffd3ea', '#7a35ff'], ['#a11cff', '#0b0410']];
   const placeholder = (g, i, x0, y0, s) => {              // dos tintas y una forma, distinta en cada puesto
     const [a, b] = HUES[i % HUES.length], q = s / 4;
     g.save(); g.translate(x0, y0); g.beginPath(); g.rect(0, 0, s, s); g.clip();
@@ -281,29 +291,82 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     else for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, d = k % 2 ? s * .48 : s * 1.15; g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
     g.closePath(); g.fill();
   };
+  // El metal del marco según el puesto: plata, azul y rosa, y oro para el número 1
+  const METAL = {
+    gold: ['#fff6c9', '#f5a623', '#fffbe6', '#e08a00', '#ffe08a', '#fff6c9'],
+    prism: ['#ffffff', '#ff7cc0', '#b9a5ff', '#7fd4ff', '#ff9ad0', '#ffffff'],
+    silver: ['#ffffff', '#8d80a8', '#f4eeff', '#75688f', '#d9cfe8', '#ffffff'],
+  };
+  const chamfer = (g, x, y, w, h, c) => {                 // rectángulo con dos esquinas cortadas (arriba a la derecha y abajo a la izquierda)
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + w - c, y); g.lineTo(x + w, y + c); g.lineTo(x + w, y + h); g.lineTo(x + c, y + h); g.lineTo(x, y + h - c); g.closePath();
+  };
   const cardFace = (album, i) => paint(1024, 1430, (g, w, h) => {
-    const top = album.rank === 1, ink = '#12061c', M = 46, P = 84, S = w - P * 2;   // M: marco; P: margen de la portada; S: lado de la portada
-    const frame = g.createLinearGradient(0, 0, w, h);
-    (top ? ['#fff3b8', '#ffc53d', '#fff8dc', '#ff9ad0', '#ffc53d'] : ['#ffffff', '#cfc4de', '#ffffff', '#b9a9d0', '#f3ecfa']).forEach((c, k) => frame.addColorStop(k / 4, c));
-    g.fillStyle = frame; g.fillRect(0, 0, w, h);
-    const bodyColor = g.createLinearGradient(0, M, 0, h);
-    bodyColor.addColorStop(0, top ? '#ffe9a3' : HUES[i % HUES.length][2]); bodyColor.addColorStop(1, '#ffffff');
-    g.fillStyle = bodyColor; g.beginPath(); g.roundRect(M, M, w - M * 2, h - M * 2, 26); g.fill();
-    g.fillStyle = ink; g.fillRect(P - 10, P - 10, S + 20, S + 20);                   // filete de la portada
-    g.fillStyle = frame; g.fillRect(P - 6, P - 6, S + 12, S + 12);
-    if (album.image) g.drawImage(album.image, P, P, S, S); else placeholder(g, i, P, P, S);
-    g.fillStyle = ink; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.letterSpacing = '-3px';
-    const x = P, y = P + S;
-    g.font = '600 104px "Funnel Display"';                                          // el puesto, grande a la derecha, donde las cartas llevan los puntos
-    const room = S - g.measureText(String(album.rank)).width - 40;
-    g.textAlign = 'right'; g.fillText(album.rank, w - P, y + 142); g.textAlign = 'left';
-    g.fillText(fitText(g, album.title, '600 $px "Funnel Display"', 104, 56, room), x, y + 142);
-    g.fillRect(x, y + 184, S, 4);
-    g.letterSpacing = '0px';
-    g.fillText(fitText(g, album.artist, '400 $px "Funnel Sans"', 60, 38, S), x, y + 262);
-    g.font = '700 42px "Funnel Sans"';                                               // abajo, el número de la carta dentro de la colección y su rareza
-    g.fillText(`${album.rank}/${items.length}`, x, h - M - 40);
-    rarity(g, album.rank, w - P - 20, h - M - 53, 20);
+    const M = 30, P = 74, S = w - P * 2, end = P + S;     // M: marco; P: margen de la portada; S: lado de la portada
+    const metal = g.createLinearGradient(0, 0, w, h);
+    METAL[album.rank === 1 ? 'gold' : album.rank < 4 ? 'prism' : 'silver'].forEach((c, k, all) => metal.addColorStop(k / (all.length - 1), c));
+    // La portada, sola en su lienzo: se usa grande en su ventana y, muy desenfocada, como fondo de toda la carta
+    const cover = document.createElement('canvas'); cover.width = cover.height = 768;
+    const k = cover.getContext('2d');
+    if (album.image) k.drawImage(album.image, 0, 0, 768, 768); else placeholder(k, i, 0, 0, 768);
+    const blur = document.createElement('canvas'); blur.width = blur.height = 5;
+    const b = blur.getContext('2d'); b.imageSmoothingQuality = 'high'; b.drawImage(cover, 0, 0, 5, 5);
+
+    g.fillStyle = metal; g.fillRect(0, 0, w, h);
+    g.save();
+    g.beginPath(); g.roundRect(M, M, w - M * 2, h - M * 2, 30); g.clip();
+    g.imageSmoothingQuality = 'high'; g.drawImage(blur, -w * .2, -h * .1, w * 1.4, h * 1.2);
+    g.globalCompositeOperation = 'overlay'; g.fillStyle = '#ff5fb0'; g.globalAlpha = .3; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = .13; g.fillStyle = '#ffffff';
+    for (let n = 0; n < 20; n++) {                         // rayos que salen de la portada
+      const a = n / 20 * Math.PI * 2 + .1;
+      g.beginPath(); g.moveTo(w / 2, end - 120); g.arc(w / 2, end - 120, h, a, a + Math.PI / 24); g.fill();
+    }
+    g.globalAlpha = 1;
+    const dark = g.createLinearGradient(0, end - 260, 0, h);
+    dark.addColorStop(0, 'rgba(11,2,18,.1)'); dark.addColorStop(.42, 'rgba(11,2,18,.58)'); dark.addColorStop(1, 'rgba(11,2,18,.74)');
+    g.fillStyle = dark; g.fillRect(0, 0, w, h);
+    g.restore();
+    g.strokeStyle = 'rgba(11,2,18,.55)'; g.lineWidth = 5; g.beginPath(); g.roundRect(M, M, w - M * 2, h - M * 2, 30); g.stroke();
+
+    // Ventana de la portada: filo oscuro, metal y otro filo
+    g.fillStyle = '#0b0212'; chamfer(g, P - 18, P - 18, S + 36, S + 36, 70); g.fill();
+    g.fillStyle = metal; chamfer(g, P - 12, P - 12, S + 24, S + 24, 66); g.fill();
+    g.save(); chamfer(g, P, P, S, S, 60); g.clip(); g.drawImage(cover, P, P, S, S); g.restore();
+    g.strokeStyle = 'rgba(11,2,18,.6)'; g.lineWidth = 4; chamfer(g, P, P, S, S, 60); g.stroke();
+
+    // El puesto, enorme, montado sobre la esquina de la portada, con el mismo contorno que el «2026» del sobre
+    g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.textAlign = 'right'; g.letterSpacing = '-12px';
+    g.font = '600 300px "Funnel Display"';
+    const big = [String(album.rank), w - P - 12, end + 150], bigWidth = g.measureText(big[0]).width;
+    g.strokeStyle = '#ff5fb0'; g.lineWidth = 58; g.strokeText(...big);
+    g.strokeStyle = '#0b0212'; g.lineWidth = 42; g.strokeText(...big);
+    const shine = g.createLinearGradient(0, end - 70, 0, end + 150);
+    (album.rank === 1 ? ['#fffbe6', '#ffd45e', '#f5a623', '#fff0b0'] : ['#ffffff', '#ffd3ea', '#ff9ad0', '#ffffff']).forEach((c, n) => shine.addColorStop([0, .48, .52, 1][n], c));
+    g.fillStyle = shine; g.fillText(...big);
+
+    // Título (en una o dos líneas) y artista
+    g.textAlign = 'left'; g.letterSpacing = '-3px'; g.fillStyle = '#ffffff';
+    const font = '600 $px "Funnel Display"', room = S - bigWidth - 70;
+    let y = end + 118;
+    g.font = font.replace('$', 76);
+    if (g.measureText(album.title).width <= room) { g.fillText(fitText(g, album.title, font, 116, 76, room), P, y); }
+    else {                                                // dos líneas: la segunda, ya por debajo del número, tiene más sitio
+      const words = album.title.split(' '); let first = words.shift();
+      g.font = font.replace('$', 72);
+      while (words.length && g.measureText(`${first} ${words[0]}`).width <= room) first += ` ${words.shift()}`;
+      g.fillText(fitText(g, first, font, 72, 48, room), P, y - 20);
+      y += 60;
+      if (words.length) g.fillText(fitText(g, words.join(' '), font, 72, 58, room), P, y);
+    }
+    g.letterSpacing = '0px'; g.fillStyle = album.rank === 1 ? '#ffd45e' : '#ffb0dc';
+    g.fillText(fitText(g, album.artist, '400 $px "Funnel Sans"', 60, 40, S), P, Math.max(y + 92, end + 236));
+
+    g.fillStyle = metal; g.fillRect(P, h - M - 100, S, 4);
+    g.fillStyle = '#ffffff'; g.font = '700 38px "Funnel Sans"';                       // abajo, el número dentro de la colección y su rareza
+    g.fillText(`${album.rank}/${items.length}`, P, h - M - 36);
+    g.fillStyle = metal;
+    const stars = album.rank === 1 ? 3 : 1;
+    for (let n = 0; n < stars; n++) rarity(g, album.rank, w - P - 20 - n * 52, h - M - 49, 21);
   });
   const outline = new THREE.Shape(), cw = CARD.w / 2, ch = CARD.h / 2, cr = CARD.r;
   outline.moveTo(-cw + cr, -ch); outline.lineTo(cw - cr, -ch); outline.absarc(cw - cr, -ch + cr, cr, -Math.PI / 2, 0);
@@ -315,7 +378,7 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
   const sides = new THREE.ExtrudeGeometry(outline, { depth: CARD.thick, bevelEnabled: false, curveSegments: 8 });
   // El canto es luz de neón y da el resplandor alrededor de la carta; las tapas del volumen no se dibujan (las ponen el anverso y el reverso)
   const edge = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffa6da').multiplyScalar(2.6) }), none = new THREE.MeshBasicMaterial({ visible: false });
-  const glossy = (map, shine, rim) => holo(new THREE.MeshPhysicalMaterial({ map, emissiveMap: map, metalness: 0, roughness: .5, clearcoat: .4, clearcoatRoughness: .2, envMapIntensity: .5, emissive: '#ffffff', emissiveIntensity: .42 }), shine, rim);
+  const glossy = (map, shine, rim) => holo(new THREE.MeshPhysicalMaterial({ map, emissiveMap: map, metalness: 0, roughness: .5, clearcoat: .4, clearcoatRoughness: .2, envMapIntensity: .5, emissive: '#ffffff', emissiveIntensity: .52 }), shine, rim);
   const reverse = glossy(paint(1024, 1430, (g, w, h) => {
     scene2d(g, w, h); digits(g, w, h, .7);
     g.strokeStyle = '#0b0212'; g.lineWidth = 92; g.strokeRect(0, 0, w, h);
