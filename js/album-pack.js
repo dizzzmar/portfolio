@@ -281,13 +281,11 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     lines.forEach((line, n) => g.fillText(line, g.measureText(line).actualBoundingBoxLeft, up + n * BASE * LEAD));
     g.restore();
   };
-  // El símbolo de rareza, como en las cartas: círculo, rombo y, para los tres primeros, estrella
-  const rarity = (g, rank, x, y, s) => {
+  // La rareza: estrellas huecas, más cuanto más arriba está el disco (una; dos del 6 al 4; tres en el 3 y el 2; cuatro en el número 1)
+  const star = (g, x, y, s) => {
     g.beginPath();
-    if (rank > 6) g.arc(x, y, s * .8, 0, 7);
-    else if (rank > 3) { g.moveTo(x, y - s); g.lineTo(x + s, y); g.lineTo(x, y + s); g.lineTo(x - s, y); }
-    else for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, d = k % 2 ? s * .48 : s * 1.15; g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
-    g.closePath(); g.fill();
+    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, d = k % 2 ? s * .48 : s; g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
+    g.closePath(); g.stroke();
   };
   // Carta blanca con marco plateado (dorado en el número 1): portada, título, artista y, al pie, el puesto y la rareza
   const cardFace = (album, i) => paint(1024, 1430, (g, w, h) => {
@@ -307,8 +305,9 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     g.fillRect(P, h - M - 100, S, 3);
     g.font = '500 42px "Funnel Sans"';
     g.fillText(`${album.rank}/${items.length}`, P, h - M - 38);
-    const stars = top ? 3 : 1;
-    for (let n = 0; n < stars; n++) rarity(g, album.rank, w - P - 22 - n * 52, h - M - 52, 20);
+    g.strokeStyle = INK; g.lineWidth = 4; g.lineJoin = 'round';
+    const stars = top ? 4 : album.rank < 4 ? 3 : album.rank < 7 ? 2 : 1;
+    for (let n = 0; n < stars; n++) star(g, w - P - 24 - n * 58, h - M - 50, 24);
   });
   const outline = new THREE.Shape(), cw = CARD.w / 2, ch = CARD.h / 2, cr = CARD.r;
   outline.moveTo(-cw + cr, -ch); outline.lineTo(cw - cr, -ch); outline.absarc(cw - cr, -ch + cr, cr, -Math.PI / 2, 0);
