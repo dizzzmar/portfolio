@@ -17,7 +17,7 @@ const loadParts = () => Promise.all([
   import('three/addons/postprocessing/UnrealBloomPass.js'),
   import('three/addons/postprocessing/OutputPass.js'),
   fetch(main.dataset.items).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }),
-  document.fonts.load('600 100px "Funnel Display"', '2026'), document.fonts.load('400 60px "Funnel Sans"', 'A'), document.fonts.load('700 42px "Funnel Sans"', '1'),
+  document.fonts.load('600 100px "Funnel Display"', '2026'), document.fonts.load('400 60px "Funnel Sans"', 'A'),
 ]);
 
 if (clock) {
@@ -334,39 +334,30 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     g.save(); chamfer(g, P, P, S, S, 60); g.clip(); g.drawImage(cover, P, P, S, S); g.restore();
     g.strokeStyle = 'rgba(11,2,18,.6)'; g.lineWidth = 4; chamfer(g, P, P, S, S, 60); g.stroke();
 
-    // El puesto, enorme, montado sobre la esquina de la portada, con el mismo contorno que el «2026» del sobre
-    g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.textAlign = 'right'; g.letterSpacing = '-12px';
-    g.font = '600 300px "Funnel Display"';
-    const big = [String(album.rank), w - P - 12, end + 150], bigWidth = g.measureText(big[0]).width;
-    g.strokeStyle = '#ff5fb0'; g.lineWidth = 58; g.strokeText(...big);
-    g.strokeStyle = '#0b0212'; g.lineWidth = 42; g.strokeText(...big);
-    const shine = g.createLinearGradient(0, end - 70, 0, end + 150);
-    (album.rank === 1 ? ['#fffbe6', '#ffd45e', '#f5a623', '#fff0b0'] : ['#ffffff', '#ffd3ea', '#ff9ad0', '#ffffff']).forEach((c, n) => shine.addColorStop([0, .48, .52, 1][n], c));
-    g.fillStyle = shine; g.fillText(...big);
-
-    // Título (en una o dos líneas) y artista
-    g.textAlign = 'left'; g.letterSpacing = '-3px'; g.fillStyle = '#ffffff';
-    const font = '600 $px "Funnel Display"', room = S - bigWidth - 70;
-    let y = end + 118;
-    g.font = font.replace('$', 76);
-    if (g.measureText(album.title).width <= room) { g.fillText(fitText(g, album.title, font, 116, 76, room), P, y); }
-    else {                                                // dos líneas: la segunda, ya por debajo del número, tiene más sitio
+    // Tres niveles: el título manda (grande, seminegrita), el artista acompaña y el pie de la carta (puesto y rareza) queda en voz baja.
+    // Un título largo pasa a dos líneas; todo el bloque ocupa siempre el hueco entre la portada y la línea del pie.
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.letterSpacing = '-4px'; g.fillStyle = '#ffffff';
+    const font = '600 $px "Funnel Display"';
+    let y = end + 146;
+    g.font = font.replace('$', 92);
+    if (g.measureText(album.title).width <= S) g.fillText(fitText(g, album.title, font, 128, 92, S), P - 4, y);
+    else {
       const words = album.title.split(' '); let first = words.shift();
-      g.font = font.replace('$', 72);
-      while (words.length && g.measureText(`${first} ${words[0]}`).width <= room) first += ` ${words.shift()}`;
-      g.fillText(fitText(g, first, font, 72, 48, room), P, y - 20);
-      y += 60;
-      if (words.length) g.fillText(fitText(g, words.join(' '), font, 72, 58, room), P, y);
+      g.font = font.replace('$', 84);
+      while (words.length && g.measureText(`${first} ${words[0]}`).width <= S) first += ` ${words.shift()}`;
+      y = end + 104;
+      g.fillText(fitText(g, first, font, 84, 60, S), P - 4, y);
+      if (words.length) g.fillText(fitText(g, words.join(' '), font, 84, 72, S), P - 4, y += 86);
     }
-    g.letterSpacing = '0px'; g.fillStyle = album.rank === 1 ? '#ffd45e' : '#ffb0dc';
-    g.fillText(fitText(g, album.artist, '400 $px "Funnel Sans"', 60, 40, S), P, Math.max(y + 92, end + 236));
+    g.letterSpacing = '0px'; g.fillStyle = album.rank === 1 ? '#ffd98a' : '#ffc4e2';
+    g.fillText(fitText(g, album.artist, '400 $px "Funnel Sans"', 58, 42, S), P, y + 84);
 
-    g.fillStyle = metal; g.fillRect(P, h - M - 100, S, 4);
-    g.fillStyle = '#ffffff'; g.font = '700 38px "Funnel Sans"';                       // abajo, el número dentro de la colección y su rareza
-    g.fillText(`${album.rank}/${items.length}`, P, h - M - 36);
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(P, h - M - 104, S, 2);
+    g.fillStyle = 'rgba(255,255,255,.8)'; g.font = '400 40px "Funnel Sans"';
+    g.fillText(`${album.rank}/${items.length}`, P, h - M - 40);
     g.fillStyle = metal;
     const stars = album.rank === 1 ? 3 : 1;
-    for (let n = 0; n < stars; n++) rarity(g, album.rank, w - P - 20 - n * 52, h - M - 49, 21);
+    for (let n = 0; n < stars; n++) rarity(g, album.rank, w - P - 20 - n * 50, h - M - 54, 20);
   });
   const outline = new THREE.Shape(), cw = CARD.w / 2, ch = CARD.h / 2, cr = CARD.r;
   outline.moveTo(-cw + cr, -ch); outline.lineTo(cw - cr, -ch); outline.absarc(cw - cr, -ch + cr, cr, -Math.PI / 2, 0);
