@@ -264,25 +264,22 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
   const light = (c) => { const { r, g, b } = new THREE.Color(c); return r * .2 + g * .7 + b * .1; };
   const colors = (album, i) => album.colors ?? PAIRS[i % PAIRS.length];
   const letter = (album) => (album.font ? `"Fave ${album.font}"` : LOOK.font);   // la letra del título: la de su «font» en items.json (declarada en album-pack.css) o la del sobre
-  // El título llena su franja, como en el sobre: se prueba en uno, dos o tres renglones y gana el reparto que menos deforma las letras
+  // El título, en su letra y sin deformarla: se prueba en uno, dos o tres renglones, todos del mismo cuerpo, y gana el reparto que cabe más grande
   const headline = (g, text, font, x, y, w, h) => {
-    g.font = `400 200px ${font}`; g.textBaseline = 'alphabetic';
+    const BASE = 200, LEAD = .96; g.font = `400 ${BASE}px ${font}`; g.textBaseline = 'alphabetic';
     const words = text.split(' '), splits = [[text]];
     for (let a = 1; a < words.length; a++) {
       splits.push([words.slice(0, a).join(' '), words.slice(a).join(' ')]);
       for (let b = a + 1; b < words.length; b++) splits.push([words.slice(0, a).join(' '), words.slice(a, b).join(' '), words.slice(b).join(' ')]);
     }
-    const plans = splits.map((lines) => {
-      const gap = 22, tall = (h - gap * (lines.length - 1)) / lines.length;
-      const rows = lines.map((line) => { const b = g.measureText(line); return { line, b, sx: w / (b.actualBoundingBoxLeft + b.actualBoundingBoxRight), sy: tall / (b.actualBoundingBoxAscent + b.actualBoundingBoxDescent) }; });
-      return { rows, tall, gap, cost: Math.max(...rows.map((q) => Math.abs(Math.log(q.sy / q.sx)))) + lines.length * .12 };
-    });
-    const { rows, tall, gap } = plans.reduce((a, b) => (b.cost < a.cost ? b : a));
-    rows.forEach(({ line, b, sx, sy }, n) => {
-      sx = Math.min(sx, sy * 1.12); const fit = Math.min(sy, sx * 1.25);     // la letra apenas se deforma: si no llena la franja, queda centrada en su altura
-      g.save(); g.translate(x, y + n * (tall + gap) + (tall - fit * (b.actualBoundingBoxAscent + b.actualBoundingBoxDescent)) / 2); g.scale(sx, fit);
-      g.fillText(line, b.actualBoundingBoxLeft, b.actualBoundingBoxAscent); g.restore();
-    });
+    const { lines, k, up, tall } = splits.map((lines) => {
+      const m = lines.map((line) => g.measureText(line)), up = m[0].actualBoundingBoxAscent;
+      const tall = up + (lines.length - 1) * BASE * LEAD + m.at(-1).actualBoundingBoxDescent;
+      return { lines, up, tall, k: Math.min(w / Math.max(...m.map((b) => b.actualBoundingBoxLeft + b.actualBoundingBoxRight)), h / tall, 1.15) };
+    }).reduce((a, b) => (b.k > a.k * 1.04 ? b : a));
+    g.save(); g.translate(x, y + (h - tall * k) / 2); g.scale(k, k);
+    lines.forEach((line, n) => g.fillText(line, g.measureText(line).actualBoundingBoxLeft, up + n * BASE * LEAD));
+    g.restore();
   };
   // Portada, título, artista y puesto: un fondo liso y una sola tinta. La ventana lleva las esquinas en escalera, como los píxeles de la letra
   const cardFace = (album, i) => paint(1024, 1430, (g, w, h) => {

@@ -4,19 +4,19 @@
 /* La letra del sobre (OFL, ver assets/fonts/README.txt); solo se descarga en esta página */
 @font-face { font-family: "Jacquarda Bastarda 9"; src: url("/assets/fonts/jacquarda-bastarda-9-latin.woff2") format("woff2"); font-display: block; }
 /* Las letras de los títulos de las cartas («font» en items.json); se descargan al abrir el sobre, no antes */
-@font-face { font-family: "Fave Playfair Display Italic"; src: url("/assets/fonts/fave-albums-2026/playfair-display.woff2") format("woff2"); font-display: block; }
-@font-face { font-family: "Fave Caprasimo"; src: url("/assets/fonts/fave-albums-2026/caprasimo.woff2") format("woff2"); font-display: block; }
-@font-face { font-family: "Fave Pacifico"; src: url("/assets/fonts/fave-albums-2026/pacifico.woff2") format("woff2"); font-display: block; }
-@font-face { font-family: "Fave Anton"; src: url("/assets/fonts/fave-albums-2026/anton.woff2") format("woff2"); font-display: block; }
-@font-face { font-family: "Fave Fredoka"; src: url("/assets/fonts/fave-albums-2026/fredoka.woff2") format("woff2"); font-display: block; }
-@font-face { font-family: "Fave Instrument Serif"; src: url("/assets/fonts/fave-albums-2026/instrument-serif.woff2") format("woff2"); font-display: block; }
-@font-face { font-family: "Fave Caveat Brush"; src: url("/assets/fonts/fave-albums-2026/caveat-brush.woff2") format("woff2"); font-display: block; }
-@font-face { font-family: "Fave Alfa Slab One"; src: url("/assets/fonts/fave-albums-2026/alfa-slab-one.woff2") format("woff2"); font-display: block; }
-@font-face { font-family: "Fave Righteous"; src: url("/assets/fonts/fave-albums-2026/righteous.woff2") format("woff2"); font-display: block; }
-@font-face { font-family: "Fave Bodoni Moda"; src: url("/assets/fonts/fave-albums-2026/bodoni-moda.woff2") format("woff2"); font-display: block; }
-@font-face { font-family: "Fave Unbounded"; src: url("/assets/fonts/fave-albums-2026/unbounded.woff2") format("woff2"); font-display: block; }
-@font-face { font-family: "Fave Space Mono"; src: url("/assets/fonts/fave-albums-2026/space-mono.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Fave Syne"; src: url("/assets/fonts/fave-albums-2026/syne.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Fave Instrument Serif Italic"; src: url("/assets/fonts/fave-albums-2026/instrument-serif.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Fave Gloock"; src: url("/assets/fonts/fave-albums-2026/gloock.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Fave BBH Sans Hegarty"; src: url("/assets/fonts/fave-albums-2026/bbh-sans-hegarty.woff2") format("woff2"); font-display: block; }
 @font-face { font-family: "Fave Bricolage Grotesque"; src: url("/assets/fonts/fave-albums-2026/bricolage-grotesque.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Fave Grenze Gotisch"; src: url("/assets/fonts/fave-albums-2026/grenze-gotisch.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Fave Dela Gothic One"; src: url("/assets/fonts/fave-albums-2026/dela-gothic-one.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Fave IM Fell DW Pica"; src: url("/assets/fonts/fave-albums-2026/im-fell-dw-pica.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Fave Geist Mono"; src: url("/assets/fonts/fave-albums-2026/geist-mono.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Fave Big Shoulders Display"; src: url("/assets/fonts/fave-albums-2026/big-shoulders-display.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Fave Climate Crisis"; src: url("/assets/fonts/fave-albums-2026/climate-crisis.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Fave Young Serif"; src: url("/assets/fonts/fave-albums-2026/young-serif.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "Fave Playfair Display Italic"; src: url("/assets/fonts/fave-albums-2026/playfair-display.woff2") format("woff2"); font-display: block; }
 :root { --bg: #000; }
 
 .album-pack { position: relative; overflow: hidden; }
