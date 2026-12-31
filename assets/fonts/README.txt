@@ -3,5 +3,3 @@ Origen: Google Fonts (fonts.google.com/specimen/Funnel+Display y /Funnel+Sans), 
 Display: solo títulos grandes. Sans: todo lo que se lee.
 
 Jacquarda Bastarda 9 (latin). Licencia SIL Open Font License 1.1. Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jacquarda-bastarda). Archivo latino de Fontsource. Solo en el sobre de /archive/favorite-albums-of-2026/.
-
-Dela Gothic One (latin). Licencia SIL Open Font License 1.1. Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic). Archivo latino de Fontsource. Solo en los títulos de las cartas de /archive/favorite-albums-of-2026/.

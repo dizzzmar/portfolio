@@ -3,8 +3,6 @@
    El sobre y las cartas se dibujan en 3D en el lienzo; aquí van el escenario y la lista sin 3D. */
 /* La letra del sobre (OFL, ver assets/fonts/README.txt); solo se descarga en esta página */
 @font-face { font-family: "Jacquarda Bastarda 9"; src: url("/assets/fonts/jacquarda-bastarda-9-latin.woff2") format("woff2"); font-display: block; }
-/* La letra de los títulos de las cartas (OFL) */
-@font-face { font-family: "Dela Gothic One"; src: url("/assets/fonts/dela-gothic-one-latin.woff2") format("woff2"); font-display: block; }
 :root { --bg: #000; }
 
 .album-pack { position: relative; overflow: hidden; }
