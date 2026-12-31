@@ -263,9 +263,10 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
   const PAIRS = [['#2b5fe8', '#ffcf1f'], ['#5a2a0c', '#c7e04b'], ['#ffcf1f', '#c21f1f'], ['#ff5a1f', '#1d0a2e'], ['#2b34d9', '#ff8fc4'], ['#f07ab5', '#4a0a2a'], ['#1f7a3a', '#ffe27a'], ['#b5121b', '#8fe0f0']];
   const light = (c) => { const { r, g, b } = new THREE.Color(c); return r * .2 + g * .7 + b * .1; };
   const colors = (album, i) => album.colors ?? PAIRS[i % PAIRS.length];
+  const letter = (album) => (album.font ? `"${album.font}"` : LOOK.font);   // la letra del título: la de su «font» en items.json (declarada en album-pack.css) o la del sobre
   // El título llena su franja, como en el sobre: se prueba en uno, dos o tres renglones y gana el reparto que menos deforma las letras
-  const headline = (g, text, x, y, w, h) => {
-    g.font = `400 200px ${LOOK.font}`; g.textBaseline = 'alphabetic';
+  const headline = (g, text, font, x, y, w, h) => {
+    g.font = `400 200px ${font}`; g.textBaseline = 'alphabetic';
     const words = text.split(' '), splits = [[text]];
     for (let a = 1; a < words.length; a++) {
       splits.push([words.slice(0, a).join(' '), words.slice(a).join(' ')]);
@@ -293,7 +294,7 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
     if (album.image) g.drawImage(album.image, P, P, S, S); else placeholder(g, i, P, P, S);
     g.restore();
     g.fillStyle = ink;
-    headline(g, album.title, P, end + 46, S, 238);
+    headline(g, album.title, letter(album), P, end + 46, S, 238);
     g.font = '500 50px "Funnel Sans"';
     const place = `${album.rank}/${items.length}`, wide = g.measureText(place).width;
     g.fillText(place, w - P - wide, h - 66);
@@ -321,6 +322,7 @@ function open([THREE, { EffectComposer }, { RenderPass }, { UnrealBloomPass }, {
   const cards = items.map((album, i) => {
     const card = { mesh: new THREE.Group(), x: 0, z: 0, map: null };
     if (album.src) loader.load(new URL(album.src, new URL(main.dataset.items, location.href)).href, (image) => { album.image = image; card.map?.redraw(); });
+    if (album.font) document.fonts.load(`400 200px ${letter(album)}`, album.title).then(() => card.map?.redraw()).catch(() => {});   // si falla, sale con una letra del sistema
     // Cada carta se dibuja cuando le va a tocar (unas pocas por delante), para no gastar memoria ni frenar la apertura
     card.build = () => {
       const glow = colors(album, i).reduce((a, b) => (light(b) > light(a) ? b : a));   // la carta brilla con el más claro de sus dos colores

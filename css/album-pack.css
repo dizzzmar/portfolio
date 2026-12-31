@@ -3,6 +3,19 @@
    El sobre y las cartas se dibujan en 3D en el lienzo; aquí van el escenario y la lista sin 3D. */
 /* La letra del sobre (OFL, ver assets/fonts/README.txt); solo se descarga en esta página */
 @font-face { font-family: "Jacquarda Bastarda 9"; src: url("/assets/fonts/jacquarda-bastarda-9-latin.woff2") format("woff2"); font-display: block; }
+/* Las letras de los títulos de las cartas («font» en items.json); se descargan al abrir el sobre, no antes */
+@font-face { font-family: "Gorditas"; src: url("/assets/fonts/fave-albums-2026/gorditas.woff2"); font-display: block; }
+@font-face { font-family: "Nosifer"; src: url("/assets/fonts/fave-albums-2026/nosifer.woff2"); font-display: block; }
+@font-face { font-family: "Oi"; src: url("/assets/fonts/fave-albums-2026/oi.woff2"); font-display: block; }
+@font-face { font-family: "Kablammo"; src: url("/assets/fonts/fave-albums-2026/kablammo.woff2"); font-display: block; }
+@font-face { font-family: "Trickster"; src: url("/assets/fonts/fave-albums-2026/trickster.otf"); font-display: block; }
+@font-face { font-family: "Rubik Gemstones"; src: url("/assets/fonts/fave-albums-2026/rubik-gemstones.woff2"); font-display: block; }
+@font-face { font-family: "Ewert"; src: url("/assets/fonts/fave-albums-2026/ewert.woff2"); font-display: block; }
+@font-face { font-family: "Kaerukaeru"; src: url("/assets/fonts/fave-albums-2026/kaerukaeru.woff2"); font-display: block; }
+@font-face { font-family: "Asset"; src: url("/assets/fonts/fave-albums-2026/asset.woff2"); font-display: block; }
+@font-face { font-family: "Climate Crisis"; src: url("/assets/fonts/fave-albums-2026/climate-crisis.woff2"); font-display: block; }
+@font-face { font-family: "Plaster"; src: url("/assets/fonts/fave-albums-2026/plaster.woff2"); font-display: block; }
+@font-face { font-family: "Shrikhand"; src: url("/assets/fonts/fave-albums-2026/shrikhand.woff2"); font-display: block; }
 :root { --bg: #000; }
 
 .album-pack { position: relative; overflow: hidden; }
